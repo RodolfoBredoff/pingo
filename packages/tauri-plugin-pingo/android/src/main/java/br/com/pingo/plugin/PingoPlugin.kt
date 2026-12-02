@@ -28,6 +28,11 @@ class ReminderArg {
 }
 
 @InvokeArg
+class ShareTextArgs {
+    var text: String = ""
+}
+
+@InvokeArg
 class RemindersArgs {
     var items: List<ReminderArg> = emptyList()
 }
@@ -89,6 +94,29 @@ class PingoPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(out)
         } catch (e: Exception) {
             invoke.reject(e.message ?: "falha ao agendar os lembretes")
+        }
+    }
+
+    /**
+     * Abre o menu de compartilhar do sistema com o texto pronto (R14.3). O dono escolhe o destino
+     * (uma conversa ou grupo do WhatsApp, por exemplo); o Pingo não sabe quem recebeu.
+     */
+    @Command
+    fun shareText(invoke: Invoke) {
+        try {
+            val text = invoke.parseArgs(ShareTextArgs::class.java).text
+            if (text.isBlank()) {
+                invoke.reject("texto vazio")
+                return
+            }
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text.take(4000))
+            }
+            activity.startActivity(Intent.createChooser(send, "Compartilhar lembrete"))
+            invoke.resolve()
+        } catch (e: Exception) {
+            invoke.reject(e.message ?: "falha ao abrir o menu de compartilhar")
         }
     }
 

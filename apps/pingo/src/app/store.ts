@@ -74,6 +74,10 @@ interface AppState {
   toast: Toast | null
   fx: FxEvent[]
   devOpen: boolean
+  /** Item cujo texto está aberto na folha de compartilhar (R14.3). */
+  shareItemId: string | null
+  /** Folha "Novo lembrete" aberta (R14.1). */
+  newReminderOpen: boolean
   clockOffsetMs: number
   spend: { today: number; month: number }
   lastRun: LastRun | null
@@ -100,6 +104,8 @@ export const useApp = create<AppState>(() => ({
   toast: null,
   fx: [],
   devOpen: false,
+  shareItemId: null,
+  newReminderOpen: false,
   clockOffsetMs: 0,
   spend: { today: 0, month: 0 },
   lastRun: null,

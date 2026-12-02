@@ -114,6 +114,14 @@ impl<R: Runtime> Pingo<R> {
             .map_err(|e| e.to_string())
     }
 
+    /// Abre o menu de compartilhar do sistema com o texto pronto. O dono escolhe o destino.
+    pub fn share_text(&self, text: &str) -> Result<(), String> {
+        self.handle
+            .run_mobile_plugin::<serde_json::Value>("shareText", serde_json::json!({ "text": text }))
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
     /// Só em APK de depuração: importa a chave deixada em `files/dev_seed_openrouter_key`.
     pub fn dev_seed_key(&self) -> Result<bool, String> {
         #[derive(Deserialize)]

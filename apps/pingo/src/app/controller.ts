@@ -33,10 +33,17 @@ import {
   type Channel,
   type Notifier,
   type PingoDb,
+  type ManualItemInput,
+  type ManualItemResult,
   type UsageByRole,
+  createManualItem,
+  relativeWhen,
+  renderShareText,
   usageByRole,
+  whatsappShareUrl,
 } from '@pingo/core'
 import { join } from '@tauri-apps/api/path'
+import { openUrl } from '@tauri-apps/plugin-opener'
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http'
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { readDir, readTextFile, remove as removeFile, writeTextFile } from '@tauri-apps/plugin-fs'
@@ -356,6 +363,68 @@ function syncOsReminders() {
         )
     })
     .catch((e) => log.warn('lembretes do sistema não sincronizados', { error: String(e) }))
+}
+
+// ------------------------------------------------- lembrete manual e compartilhar (R14)
+
+/** Cria um lembrete sem mensagem de origem. Salvar é a ação do dono: o item já nasce confirmado. */
+export async function createReminder(input: ManualItemInput): Promise<ManualItemResult> {
+  if (!rt) throw new Error('O Pingo ainda não está pronto.')
+  const r = await createManualItem(db, input, { now: now(), tz: rt.owner.tz })
+  if (r.ok) {
+    await refreshAll()
+    const when = r.reminders[0]
+    showToast(
+      when
+        ? `Salvo na agenda. Te aviso ${relativeWhen(when, false, rt.owner.tz, now())}. ✅`
+        : (r.warnings[0] ?? 'Salvo na agenda. ✅'),
+      r.warnings.length > 0 && !when ? 'warn' : 'ok',
+    )
+  }
+  return r
+}
+
+/** Texto do item pronto para colar no WhatsApp; nunca leva o texto original da mensagem. */
+export async function shareTextFor(itemId: string): Promise<string | null> {
+  if (!rt) return null
+  const item = await db.select().from(schema.items).where(eq(schema.items.id, itemId)).get()
+  if (!item) return null
+  const assignee = item.assigneeContactId
+    ? getApp().contacts.find((c) => c.id === item.assigneeContactId)
+    : undefined
+  return renderShareText(item, { tz: rt.owner.tz, now: now(), assigneeName: assignee?.name })
+}
+
+/** Menu de compartilhar do sistema (Android) ou, no computador, copia para a área de transferência. */
+export async function shareSystem(text: string): Promise<void> {
+  if (isAndroid) {
+    try {
+      await invoke('share_text', { text })
+      return
+    } catch (e) {
+      log.warn('menu de compartilhar indisponível', { error: String(e) })
+    }
+  }
+  await copyText(text)
+}
+
+export async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text)
+    showToast('Texto copiado. 📋')
+  } catch {
+    showToast('Não consegui copiar o texto.', 'error')
+  }
+}
+
+/** Abre o WhatsApp com o texto pronto; o dono escolhe a conversa e toca em enviar. */
+export async function shareWhatsApp(text: string): Promise<void> {
+  try {
+    await openUrl(whatsappShareUrl(text))
+  } catch (e) {
+    log.warn('não consegui abrir o WhatsApp', { error: String(e) })
+    showToast('Não consegui abrir o WhatsApp. Use "Compartilhar…".', 'warn')
+  }
 }
 
 /** Custo médio por tipo de chamada (texto, imagem, PDF, áudio), para medir o piloto. */

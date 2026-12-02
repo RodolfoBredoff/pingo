@@ -1,9 +1,9 @@
-import { Check, MapPin, UserCircle, X } from '@phosphor-icons/react'
+import { Check, MapPin, ShareNetwork, UserCircle, X } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { formatWhen, groupByLocalDay, localDate, type ItemRow } from '@pingo/core'
 import { agendaAction, ownerTz, virtualNow } from '../app/controller'
-import { goTab, useApp } from '../app/store'
+import { goTab, setApp, useApp } from '../app/store'
 import { PingoMark } from '../components/PingoMark'
 import { KIND_META } from '../lib/kinds'
 import { spring, springBouncy } from '../lib/motion'
@@ -81,10 +81,10 @@ export function AgendaView() {
         ) : (
           days.map((day, di) => (
             <section key={day.date ?? 'none'} className="mb-5">
-              <h3 className="sticky top-0 z-10 -mx-1 mb-2 bg-bg/80 px-1 py-1 font-serif text-[17px] italic capitalize backdrop-blur">
+              <h3 className="sticky top-0 z-10 mb-2 w-fit rounded-full bg-surface/70 px-3 py-0.5 font-serif text-[16px] italic backdrop-blur first-letter:uppercase">
                 {dayTitle(day.date, tz)}
               </h3>
-              <ul className="grid gap-2">
+              <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
                 {day.items.map((item, i) => (
                   <Row
                     key={item.id}
@@ -131,7 +131,7 @@ function Row({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9, x: 40 }}
       transition={{ ...spring, delay }}
-      className="flex items-center gap-2 rounded-[22px] border border-line bg-surface py-2.5 pr-2.5 pl-3.5 shadow-card"
+      className="flex min-w-0 items-center gap-2 rounded-[22px] border border-line bg-surface py-2.5 pr-2.5 pl-3.5 shadow-card"
     >
       <button
         onClick={() => filter === 'pending' && goTab('chat')}
@@ -174,8 +174,21 @@ function Row({
           </span>
         )}
       </button>
+      {filter !== 'pending' && (
+        <motion.button
+          aria-label={`Compartilhar "${item.title}"`}
+          title="Compartilhar"
+          whileTap={{ scale: 0.85 }}
+          whileHover={{ scale: 1.08 }}
+          transition={springBouncy}
+          onClick={() => setApp({ shareItemId: item.id })}
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-sky/20 text-ink"
+        >
+          <ShareNetwork weight="bold" className="size-[18px]" />
+        </motion.button>
+      )}
       {filter === 'agenda' && (
-        <span className="flex shrink-0 gap-1.5">
+        <span className="flex shrink-0 gap-1">
           <motion.button
             aria-label={`Marcar "${item.title}" como feito`}
             title="Feito"
@@ -183,7 +196,7 @@ function Row({
             whileHover={{ scale: 1.08 }}
             transition={springBouncy}
             onClick={() => void agendaAction('done', item.id)}
-            className="grid size-10 place-items-center rounded-full bg-mint/25 text-ink"
+            className="grid size-9 place-items-center rounded-full bg-mint/25 text-ink"
           >
             <Check weight="bold" className="size-5" />
           </motion.button>
@@ -194,7 +207,7 @@ function Row({
             whileHover={{ scale: 1.08 }}
             transition={springBouncy}
             onClick={() => void agendaAction('cancel_item', item.id)}
-            className="grid size-10 place-items-center rounded-full bg-ink/8 text-ink/70"
+            className="grid size-9 place-items-center rounded-full bg-ink/8 text-ink/70"
           >
             <X weight="bold" className="size-5" />
           </motion.button>

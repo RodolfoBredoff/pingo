@@ -9,6 +9,8 @@ export interface ExpectedItem {
   noLocation?: boolean
   noDate?: boolean
   assignee?: string
+  /** Ninguém foi designado: o remetente da conversa não pode virar responsável (R14.5). */
+  noAssignee?: boolean
 }
 
 export interface Expectation {
@@ -61,6 +63,9 @@ function mismatch(actual: ExtractedItem, exp: ExpectedItem, tz: string): string[
   if (exp.assignee) {
     const hay = norm(`${actual.assignee_hint ?? ''} ${actual.title} ${actual.summary ?? ''}`)
     if (!hay.includes(norm(exp.assignee))) why.push('sem responsável')
+  }
+  if (exp.noAssignee && actual.assignee_hint) {
+    why.push(`inventou responsável ("${actual.assignee_hint}")`)
   }
   return why
 }

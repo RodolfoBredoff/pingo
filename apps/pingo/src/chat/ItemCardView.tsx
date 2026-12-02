@@ -5,6 +5,7 @@ import {
   Check,
   MapPin,
   PencilSimple,
+  ShareNetwork,
   Trash,
   UserCircle,
   X,
@@ -14,7 +15,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from '
 import { useRef, useState } from 'react'
 import type { CardFieldKey, ItemCard } from '@pingo/shared'
 import type { ItemStatus } from '@pingo/core'
-import { goTab, pushFx } from '../app/store'
+import { goTab, pushFx, setApp } from '../app/store'
 import { pressCard } from '../app/controller'
 import { KIND_META } from '../lib/kinds'
 import { haptic, spring, springBouncy } from '../lib/motion'
@@ -31,6 +32,29 @@ interface Props {
   status: ItemStatus | undefined
   /** Existe um cartão mais novo do mesmo item (depois de uma edição). */
   superseded: boolean
+}
+
+/** Abre a folha de compartilhar com o texto do item (R14.3). */
+function ShareButton({ itemId, title, small }: { itemId: string; title: string; small?: boolean }) {
+  return (
+    <motion.button
+      onClick={() => {
+        haptic(8)
+        setApp({ shareItemId: itemId })
+      }}
+      whileTap={{ scale: 0.88 }}
+      whileHover={{ scale: 1.08 }}
+      transition={springBouncy}
+      aria-label={`Compartilhar ${title}`}
+      title="Compartilhar"
+      className={
+        'grid shrink-0 place-items-center rounded-full ' +
+        (small ? 'size-8 bg-surface/60' : 'size-10 bg-surface/70')
+      }
+    >
+      <ShareNetwork weight="bold" className={small ? 'size-4' : 'size-5'} />
+    </motion.button>
+  )
 }
 
 const rectCenter = (el: Element) => {
@@ -88,30 +112,35 @@ export function ItemCardView({ card, status, superseded }: Props) {
 
   if (status === 'confirmed' || status === 'done') {
     return (
-      <motion.button
+      <motion.div
         layout
         transition={spring}
-        onClick={() => goTab('agenda')}
-        className="flex w-full items-center gap-3 rounded-[22px] border border-mint/40 bg-mint/15 px-4 py-3 text-left"
-        aria-label={`${card.title} está na agenda. Abrir agenda.`}
+        className="flex w-full items-center gap-2 rounded-[22px] border border-mint/40 bg-mint/15 py-1.5 pr-2 pl-1.5"
       >
-        <motion.span
-          initial={{ scale: 0, rotate: -40 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={springBouncy}
-          className="grid size-8 shrink-0 place-items-center rounded-full bg-mint text-white"
+        <button
+          onClick={() => goTab('agenda')}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-[18px] px-2.5 py-1.5 text-left"
+          aria-label={`${card.title} está na agenda. Abrir agenda.`}
         >
-          <Check weight="bold" className="size-4" />
-        </motion.span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-display text-[16px] font-bold leading-tight">
-            {card.title}
+          <motion.span
+            initial={{ scale: 0, rotate: -40 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={springBouncy}
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-mint text-white"
+          >
+            <Check weight="bold" className="size-4" />
+          </motion.span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-display text-[16px] font-bold leading-tight">
+              {card.title}
+            </span>
+            <span className="block truncate font-mono text-[12px] text-ink/60">
+              Na agenda{when ? ` · ${when}` : ''}
+            </span>
           </span>
-          <span className="block truncate font-mono text-[12px] text-ink/60">
-            Na agenda{when ? ` · ${when}` : ''}
-          </span>
-        </span>
-      </motion.button>
+        </button>
+        <ShareButton itemId={card.itemId} title={card.title} />
+      </motion.div>
     )
   }
 
@@ -191,6 +220,7 @@ export function ItemCardView({ card, status, superseded }: Props) {
           <span className="ml-auto flex items-center gap-1.5 font-serif text-[13px] italic text-ink/60">
             entendi assim
           </span>
+          <ShareButton itemId={card.itemId} title={card.title} small />
         </div>
 
         <div className="px-4 pt-3 pb-2">

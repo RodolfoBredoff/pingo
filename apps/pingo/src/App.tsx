@@ -7,7 +7,9 @@ import { ChatView } from './chat/ChatView'
 import { Backdrop } from './components/Backdrop'
 import { FxLayer } from './components/FxLayer'
 import { Header } from './components/Header'
+import { NewReminderSheet } from './components/NewReminderSheet'
 import { PingoMark } from './components/PingoMark'
+import { ShareSheet } from './components/ShareSheet'
 import { TabBar } from './components/TabBar'
 import { ToastHost } from './components/Toast'
 import { spring } from './lib/motion'
@@ -91,6 +93,8 @@ function Ready() {
         </AnimatePresence>
       </div>
       <TabBar />
+      <NewReminderSheet />
+      <ShareSheet />
     </>
   )
 }

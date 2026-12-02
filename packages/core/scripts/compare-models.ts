@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 import {
   AiExtractor,
   OpenRouterClient,
+  cleanWhatsAppChat,
   loadModelsConfig,
   type AiRole,
   type ModelChoice,
@@ -37,6 +38,10 @@ interface FixtureFile {
   fixtures: Fixture[]
 }
 
+const chatOf = (text?: string) => {
+  const c = text ? cleanWhatsAppChat(text) : null
+  return c?.isChat && c.text ? c : null
+}
 const args = process.argv.slice(2)
 const flag = (name: string) => {
   const i = args.indexOf(`--${name}`)
@@ -123,7 +128,9 @@ for (const role of roles) {
       const before = cost
       try {
         const out = await extractor.extract({
-          text: f.input.text,
+          // Mesmo caminho do app: conversa do WhatsApp é limpa em código antes da IA (R14.5).
+          text: chatOf(f.input.text)?.text ?? f.input.text,
+          hint: chatOf(f.input.text) ? 'chat' : undefined,
           media: media
             ? {
                 kind: media.kind,

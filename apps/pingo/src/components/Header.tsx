@@ -1,4 +1,4 @@
-import { Bug, Warning } from '@phosphor-icons/react'
+import { Bug, Plus, Warning } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { goTab, setApp, useApp } from '../app/store'
 import { spring } from '../lib/motion'
@@ -25,6 +25,14 @@ export function Header() {
         </p>
       </div>
 
+      <button
+        aria-label="Novo lembrete"
+        title="Novo lembrete"
+        onClick={() => setApp({ newReminderOpen: true })}
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-bg"
+      >
+        <Plus weight="bold" className="size-5" />
+      </button>
       {hasKey === false && (
         <button
           onClick={() => goTab('settings')}

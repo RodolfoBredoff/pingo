@@ -130,6 +130,22 @@ fn os_reminders_sync(_items: Vec<serde_json::Value>) -> Result<serde_json::Value
     Ok(serde_json::json!({ "scheduled": 0, "cancelled": 0, "late": 0 }))
 }
 
+// ---- Compartilhar um item (R14.3): abre o menu de compartilhar do sistema com o texto pronto.
+// No computador não há esse menu; o JavaScript copia o texto para a área de transferência.
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+fn share_text(app: tauri::AppHandle, text: String) -> Result<(), String> {
+    use tauri_plugin_pingo::PingoExt;
+    app.pingo().share_text(&text)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+fn share_text(_text: String) -> Result<(), String> {
+    Err("O menu de compartilhar só existe no Android".into())
+}
+
 /// Só em builds de desenvolvimento: imprime no terminal do `tauri dev` (verificações da Fase 0).
 /// Em release não faz nada. Nunca enviar conteúdo de mensagens por aqui.
 #[tauri::command]
@@ -278,6 +294,7 @@ pub fn run() {
             shared_read,
             shared_discard,
             os_reminders_sync,
+            share_text,
             dev_log,
             dev_seed_openrouter_key
         ])

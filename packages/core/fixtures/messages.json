@@ -659,6 +659,125 @@
         "maxItems": 3
       },
       "note": "\"antes de quinta-feira\": aceita quarta (11) ou quinta (12)"
+    },
+    {
+      "id": "grupo-convite-festa",
+      "input": {
+        "text": "07/11/2026 10:15 - Marina: Pessoal, aniversário da Sofia sábado dia 14, às 15h, no Buffet Alegria, Rua das Flores 123\n07/11/2026 10:16 - Carla: Vamos sim!\n07/11/2026 10:18 - Marina: Confirmar presença comigo até quinta"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-14"],
+            "time": "15:00",
+            "location": "Buffet Alegria"
+          }
+        ],
+        "maxItems": 3
+      },
+      "note": "conversa de grupo (R14.5): convite + pedido de confirmação; quem escreve não é responsável"
+    },
+    {
+      "id": "grupo-pedido-tarefa",
+      "input": {
+        "text": "[10:02, 07/11/2026] Ana: Pedro, você leva o bolo na sexta?\n[10:03, 07/11/2026] Pedro: levo sim, chego às 19h"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task", "event"],
+            "date": ["2026-11-13"],
+            "assignee": "Pedro"
+          }
+        ],
+        "maxItems": 2
+      },
+      "note": "formato de mensagens copiadas; responsável designado de forma explícita"
+    },
+    {
+      "id": "grupo-troca-horario",
+      "input": {
+        "text": "07/11/2026 09:00 - Escola Sol: Reunião de pais quarta, 11/11, às 18h\n07/11/2026 11:30 - Escola Sol: Atenção: a reunião passou para as 19h"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-11"],
+            "time": "19:00"
+          }
+        ],
+        "maxItems": 1
+      },
+      "note": "vale a combinação mais recente"
+    },
+    {
+      "id": "grupo-conversa-fiada",
+      "input": {
+        "text": "07/11/2026 12:00 - Carla: bom dia gente!\n07/11/2026 12:01 - Pedro: bom dia 😄\n07/11/2026 12:02 - Ana: kkkk que calor hoje"
+      },
+      "expect": {
+        "actionable": false
+      },
+      "note": "conversa solta não gera item"
+    },
+    {
+      "id": "grupo-remetente-nao-e-responsavel",
+      "input": {
+        "text": "07/11/2026 08:00 - Diretoria: Prezados, entregar a ficha médica assinada até segunda-feira (09/11)."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["authorization", "deadline", "task"],
+            "date": ["2026-11-09"],
+            "noAssignee": true
+          }
+        ],
+        "maxItems": 2
+      },
+      "note": "o remetente (Diretoria) é contexto, nunca responsável"
+    },
+    {
+      "id": "grupo-midia-e-texto",
+      "input": {
+        "text": "07/11/2026 14:00 - Rafa: <Mídia oculta>\n07/11/2026 14:01 - Rafa: Vacina da turma é dia 12/11 de manhã no posto de saúde\n07/11/2026 14:02 - Rafa: IMG-20261107-WA0001.jpg (arquivo anexado)"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event", "task"],
+            "date": ["2026-11-12"],
+            "location": "posto"
+          }
+        ],
+        "maxItems": 2
+      },
+      "note": "mídia e arquivo anexado são ruído"
+    },
+    {
+      "id": "grupo-formato-iphone",
+      "input": {
+        "text": "[07/11/2026 16:20:11] Lia: Dentista da Bia terça às 8h30"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event", "task"],
+            "date": ["2026-11-10"],
+            "time": "08:30"
+          }
+        ],
+        "maxItems": 1
+      },
+      "note": "formato do iPhone"
     }
   ]
 }
