@@ -17,7 +17,7 @@ export interface WireBatch {
   fallback?: TemplateMessage
 }
 
-const KIND_EMOJI: Record<string, string> = {
+export const KIND_EMOJI: Record<string, string> = {
   event: '📅',
   deadline: '⏳',
   task: '✅',

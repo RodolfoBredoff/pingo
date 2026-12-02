@@ -39,6 +39,7 @@ import {
 import type { Logger } from '../logger'
 import { formatWhen, localDate, localToUtcIso } from '../time'
 import { BudgetExceededError, assertWithinBudget, type BudgetLimits } from '../usage'
+import { cleanWhatsAppChat } from '../manual/whatsapp-clean'
 import { looksLikeQuery, parseCommand, type Command } from './commands'
 
 /** Propostas sem resposta expiram em 48 h (R3.4). */
@@ -287,10 +288,22 @@ export class Orchestrator {
       media = { kind: msg.media.kind, mimeType: msg.media.mimeType, data }
     }
 
+    // Conversa do WhatsApp compartilhada: separa carimbos, nomes e ruído antes de gastar IA (R14.5).
+    // O original continua guardado em `messages` ("Ver original").
+    const chat = msg.text && !msg.media ? cleanWhatsAppChat(msg.text) : null
+    if (chat?.isChat && !chat.text) {
+      await this.say(
+        'Li a conversa e só havia mídia, mensagens apagadas ou figurinhas. Não achei nada para organizar. 🙂',
+      )
+      await this.setState('idle', {})
+      return
+    }
+
     let result
     try {
       result = await this.d.extractor.extract({
-        text: msg.text,
+        text: chat?.isChat ? chat.text : msg.text,
+        hint: chat?.isChat ? 'chat' : undefined,
         media,
         now: this.clock(),
         tz: this.d.owner.tz,

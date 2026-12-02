@@ -13,7 +13,11 @@ function nowHeader(now: Date, tz: string): string {
   ].join('\n')
 }
 
-export function extractionSystemPrompt(now: Date, tz: string): string {
+export function extractionSystemPrompt(
+  now: Date,
+  tz: string,
+  opts: { chat?: boolean } = {},
+): string {
   return `Você é o extrator do Pingo, um assistente que transforma recados em compromissos organizados.
 
 ${nowHeader(now, tz)}
@@ -32,9 +36,18 @@ Regras:
 10. Áudio: preencha "transcript" com a transcrição fiel. Nos demais tipos, transcript=null.
 11. "assignee_hint": nome da pessoa responsável, somente se citado de forma explícita.
 12. "confidence" de 0 a 1.
-13. "end": só se houver horário de término ou duração explícita.
+13. "end": só se houver horário de término ou duração explícita.${opts.chat ? CHAT_RULES : ''}
 Responda apenas com o JSON do esquema.`
 }
+
+/**
+ * Regras extras quando o texto é uma conversa do WhatsApp já limpa pelo código (R14.5).
+ * Cada bloco vem como "Nome (hora): mensagem".
+ */
+const CHAT_RULES = `
+14. O texto é uma CONVERSA: cada bloco é "Nome (hora): mensagem". O nome de quem escreveu é só contexto. NÃO o use como responsável: preencha "assignee_hint" apenas se alguém for designado de forma explícita (ex.: "o Pedro leva o bolo").
+15. Crie item só para data, tarefa, prazo, pagamento ou autorização explícitos. Conversa solta, brincadeira e confirmações ("ok", "beleza") não geram item. Se vários trocam de ideia sobre o mesmo compromisso, vale a combinação mais recente.
+16. Títulos curtos e legíveis, sem o nome de quem escreveu e sem a hora da mensagem.`
 
 export function patchSystemPrompt(now: Date, tz: string): string {
   return `Você ajusta um item de agenda do Pingo conforme a instrução do usuário.

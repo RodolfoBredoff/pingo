@@ -19,6 +19,8 @@ import { extractionSystemPrompt, patchSystemPrompt, routeSystemPrompt } from './
 export interface ExtractInput {
   text?: string
   media?: MediaInput
+  /** `chat`: o texto é uma conversa do WhatsApp já limpa pelo código (R14.5). */
+  hint?: 'chat'
   now: Date
   tz: string
 }
@@ -101,7 +103,10 @@ export class AiExtractor implements Extractor {
     if (input.media && input.media.data.length > MAX_MEDIA_BYTES) throw new MediaTooLargeError()
     const role = roleFor(input.media)
     const { value, model } = await this.run(role, extractionSchema, 'extraction', [
-      { role: 'system', content: extractionSystemPrompt(input.now, input.tz) },
+      {
+        role: 'system',
+        content: extractionSystemPrompt(input.now, input.tz, { chat: input.hint === 'chat' }),
+      },
       { role: 'user', content: buildUserParts(input.text, input.media) },
     ])
     return { extraction: value, role, model }

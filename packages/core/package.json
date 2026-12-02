@@ -15,6 +15,7 @@
     "fixtures:media": "bash scripts/build-fixture-media.sh",
     "phase3": "tsx scripts/phase3.ts",
     "phase4": "tsx scripts/phase4.ts",
+    "phase17": "tsx scripts/phase17.ts",
     "e2e": "tsx --env-file=../../.env.local scripts/e2e.ts",
     "models:suggest": "tsx scripts/models-suggest.ts"
   },

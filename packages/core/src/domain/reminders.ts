@@ -11,6 +11,8 @@ import type { ItemRow } from './items'
  */
 
 const MIN = 60_000
+/** Tolerância depois da hora marcada: o alarme do sistema é aproximado (R5.2). */
+const EXPIRY_GRACE_MS = 10 * MIN
 
 export function addDays(date: string, n: number): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -25,8 +27,9 @@ export function itemTiming(
   const ref = item.startsAt ?? item.dueAt
   if (!ref) return null
   const t = new Date(ref).getTime()
-  // Dia inteiro: vale até o fim do dia; com hora: até a hora marcada.
-  return { ref, expiresAt: item.allDay ? t + 24 * 60 * MIN : t }
+  // Dia inteiro: vale até o fim do dia; com hora: até a hora marcada mais uma tolerância, para o
+  // aviso "no horário" (que dispara em t..t+alguns minutos) não ser descartado como vencido.
+  return { ref, expiresAt: item.allDay ? t + 24 * 60 * MIN : t + EXPIRY_GRACE_MS }
 }
 
 export function defaultReminderTimes(
