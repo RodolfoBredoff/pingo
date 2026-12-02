@@ -4,6 +4,8 @@ App de celular (Android primeiro) que recebe o que você compartilha com ele (te
 
 Referência: vídeo "Muralito" (Hellena Aguiar, nov/2026). Mantemos o fluxo receber → "Entendi assim" → confirmar → lembrar. Trocamos "encaminhar para um número de WhatsApp" por **Compartilhar → Pingo**, que não depende da Meta. Removemos o contexto "filhos/família".
 
+**Revisão de 02/12/2026:** entram dois trabalhos novos. (1) **Lembretes que nascem no Pingo e saem para o WhatsApp** (R14): criar lembrete sem mensagem de origem e compartilhar qualquer item já formatado. (2) **Finanças pessoais por Open Finance** (R15), em "modo pessoal", só para o aparelho do dono, usando o plano gratuito de uso pessoal do Meu Pluggy.
+
 **Revisão de 23/11/2026:** o canal de bot de WhatsApp (relay na AWS + Meta Business) foi pausado. O código foi preservado e a pilha da AWS foi destruída (ver Apêndice B do design).
 
 **Princípios**
@@ -16,9 +18,10 @@ Referência: vídeo "Muralito" (Hellena Aguiar, nov/2026). Mantemos o fluxo rece
 
 **Dentro (piloto):** app Android instalado por APK; Compartilhar → Pingo; conversa dentro do app; IA via OpenRouter com chave por pessoa e teto de gasto; confirmação por botões; agenda; lembretes por notificações do sistema (hora aproximada); contatos com delegação manual pelo WhatsApp do dono; backup e "apagar meus dados".
 **Dentro (fase pública):** servidor de IA mínimo na AWS com cotas por usuário, plano gratuito com limite, publicação na Google Play. Assinatura vem depois.
+**Dentro (modo pessoal, só no aparelho do dono):** painel de finanças com contas consolidadas, gastos por categoria e recomendações (R15).
 **Depois:** iPhone, assinatura paga.
 **Pausado:** bot de WhatsApp (Meta Business, relay na AWS).
-**Fora:** painel web, leitura automática de notificações ou de grupos, sincronização entre dispositivos, multiusuário no mesmo aparelho.
+**Fora:** finanças na versão pública (o plano gratuito do Meu Pluggy é só para uso pessoal; ver R15.1), iniciar pagamentos ou transferências, painel web, leitura automática de notificações ou de grupos, sincronização entre dispositivos, multiusuário no mesmo aparelho.
 
 ## Glossário
 
@@ -28,6 +31,11 @@ Referência: vídeo "Muralito" (Hellena Aguiar, nov/2026). Mantemos o fluxo rece
 - **Proposta:** item extraído e ainda não confirmado (cartão "Entendi assim").
 - **Compartilhar:** a opção do sistema Android (menu "Compartilhar" de qualquer app) que envia texto, imagem, PDF ou áudio ao Pingo.
 - **Delegação manual:** o dono envia a mensagem ao contato pelo próprio WhatsApp (o Pingo só a deixa pronta) e marca "Confirmou".
+- **Item manual:** item criado pelo dono no formulário "Novo lembrete", sem mensagem de origem (`source_message_id` vazio). Salvar já o confirma.
+- **Texto de compartilhamento:** texto montado pelo código a partir dos campos do item, pronto para colar no WhatsApp. Nunca inclui o texto original da mensagem.
+- **Modo pessoal:** recurso que só existe no build do próprio dono e nunca vai no pacote público (R15.1).
+- **Meu Pluggy:** serviço gratuito da Pluggy em que uma pessoa conecta os próprios bancos pelo Open Finance e lê os dados pela API, para uso pessoal (até 5 conexões, sem uso comercial).
+- **Conexão (item da Pluggy):** a ligação de um banco no Meu Pluggy, identificada por um `itemId`. Cada banco é uma conexão.
 - **Servidor de IA:** pequeno serviço serverless na AWS (fase pública) que recebe as chamadas de IA do app, aplica cotas e repassa ao OpenRouter com a chave do Pingo.
 
 ## Requisitos
@@ -132,3 +140,31 @@ Referência: vídeo "Muralito" (Hellena Aguiar, nov/2026). Mantemos o fluxo rece
 - R13.4 Orçamento mensal com alerta filtrado pela etiqueta `app=pingo`, mais alarmes de falha e de volume anormal.
 - R13.5 Logs com retenção de até 14 dias e dados transitórios com expiração.
 - R13.6 Meta de custo mensal por usuário definida antes de abrir ao público e acompanhada no piloto.
+
+### R14. Lembretes que nascem no Pingo e saem para o WhatsApp
+- R14.1 **Novo lembrete.** O dono cria um item sem mensagem de origem, por um formulário curto: título (obrigatório), tipo (evento, prazo ou tarefa), data e hora (opcionais), local, responsável (o dono ou um contato) e aviso (padrão do tipo, no horário, 1 h antes, 1 dia antes ou nenhum). Funciona sem internet e sem IA.
+- R14.2 Salvar o formulário é a ação do dono: o item nasce **confirmado** (R3.1 continua valendo: nada é confirmado sem ação do dono) e passa a gerar lembretes pelas regras de R5.
+- R14.3 **Compartilhar um item.** Cartões e itens da agenda têm "Compartilhar", que abre o menu de compartilhar do sistema com o texto já formatado, para o dono escolher qualquer conversa ou grupo do WhatsApp (ou outro app). Há também um atalho "WhatsApp" que abre o aplicativo com o texto pronto. O Pingo não envia nada sozinho e não sabe quem recebeu.
+- R14.4 O texto de compartilhamento usa só campos do item (título, quando, local, responsável, resumo curto), com data completa e dia da semana ("qui., 03/12 às 19:00", nunca "amanhã", porque quem recebe lê em outro dia). **Nunca** inclui o texto original da mensagem, a evidência nem a transcrição de áudio.
+- R14.5 **Mensagens do WhatsApp compartilhadas.** Quando o texto vem de uma ou mais mensagens do WhatsApp (linhas com carimbo de hora e nome do remetente, "mensagem apagada", mídia omitida), o Pingo separa o ruído do conteúdo antes de extrair. O remetente é usado como contexto (quem pediu) e **não** vira responsável por conta própria. O cartão sai com título curto e legível (até 60 caracteres), datas resolvidas e campos faltantes marcados como "não informado".
+- R14.6 O cartão e a agenda continuam oferecendo Confirmar, Editar, Descartar, Ver original e Passar para [contato] (R3.2, R6). "Confirmar todos" continua disponível quando uma mensagem gera vários itens. **Não existe** salvamento automático sem toque do dono.
+- R14.7 No computador, "Compartilhar" copia o texto para a área de transferência e avisa com um toast.
+
+### R15. Finanças pessoais por Open Finance (modo pessoal)
+- R15.1 **Só modo pessoal.** O recurso é ligado em Ajustes e só existe em builds marcados como pessoais. O pacote público (R12.2) e o APK de outras pessoas do piloto **não o incluem**. Motivo: o plano gratuito do Meu Pluggy é para uso pessoal, até 5 conexões e sem uso comercial. Antes de qualquer uso por terceiros, confirmar as regras com a Pluggy (meu-suporte@pluggy.ai).
+- R15.2 **Credenciais.** O dono conecta os bancos no Meu Pluggy e digita no app o Client ID, o Client Secret e o `itemId` de cada conexão. O Client Secret só aparece uma vez no painel da Pluggy. Tudo vai para o cofre do aparelho (Keystore) e nunca para o banco, o backup, o arquivo de exportação, logs ou conversas. O Pingo nunca pede nem imprime esses valores fora do campo de digitação.
+- R15.3 **Somente leitura.** O Pingo só lê contas e transações. Não inicia pagamentos, transferências nem qualquer operação de escrita.
+- R15.4 **Sincronização.** Ao abrir o painel, se a última leitura tem mais de 6 horas, o app lê contas e transações (o Meu Pluggy atualiza os bancos a cada 24 h; o app não força o banco). Há "Atualizar agora" para reler a API. O histórico inicial cobre até 6 meses. A leitura é idempotente (a mesma transação nunca entra duas vezes) e uma falha de rede ou da API nunca apaga dados locais.
+- R15.5 **Autorização que vence.** A autorização do Meu Pluggy dura 1 ano. O app avisa quando faltarem 30 dias ou menos e, se as leituras vierem vazias com a data de expiração já passada, mostra como renovar em vez de exibir "sem gastos".
+- R15.6 **Painel.** Mostra: saldo consolidado (total e por conta); entradas e saídas do mês; gastos por categoria com comparação à média dos 3 meses completos anteriores; lista de gastos acima do normal; assinaturas recorrentes; maiores transações; uso do limite dos cartões, quando a API informar. Funciona sem internet com os dados locais e mostra a data da última atualização.
+- R15.7 **Cálculo de gastos.** Pagamento de fatura de cartão e transferências entre contas do próprio dono **não** contam como gasto (evita contar duas vezes). Valores são guardados em centavos inteiros.
+- R15.8 **Categorias.** Usa a categoria da API, agrupada num conjunto curto em português. O dono pode reclassificar uma transação ou um estabelecimento, e a escolha vira regra local persistente.
+- R15.9 **Recomendações.** Geradas por regras no código, cada uma com valor, período e justificativa conferíveis nas transações: categoria acima da média, assinaturas recorrentes, tarifas e juros, concentração em poucos estabelecimentos e uso alto do limite do cartão. Nenhuma recomendação inventa números.
+- R15.10 **IA opcional.** O botão "Resumo com IA" (sob demanda, com custo visível, R10.4) pede ao modelo um texto curto em português **a partir de totais por categoria e período**. A IA redige, o código calcula: os números exibidos vêm do código.
+- R15.11 **Privacidade com a IA.** Só saem do aparelho totais agregados por categoria e período. **Nunca** saem descrições, nomes de estabelecimentos, valores de transações individuais, contas, saldos por conta, CPF ou nomes. O app mostra exatamente o que será enviado antes de cada envio. Mantém `data_collection: deny` (R10).
+- R15.12 **Dados financeiros isolados.** Ficam num arquivo de banco próprio, fora do Auto Backup do Android e do arquivo de exportação (R11.3). Exportar finanças só por escolha explícita do dono. "Apagar dados financeiros" existe separado e "Apagar meus dados" (R7.3) também o apaga.
+- R15.13 **Tela protegida.** Com a opção ligada (padrão), a tela de finanças bloqueia captura de tela e a miniatura em "apps recentes". Há um botão para ocultar valores.
+- R15.14 Logs, mensagens de erro e o painel de desenvolvedor não mostram valores, descrições nem identificadores de contas.
+- R15.15 Aviso fixo no painel: as informações são apenas informativas, não são consultoria financeira, e dependem dos dados entregues pelos bancos.
+- R15.16 O acesso à API da Pluggy é liberado só para `https://api.pluggy.ai/*` e apenas no build pessoal.
+

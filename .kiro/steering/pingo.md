@@ -19,6 +19,20 @@ Specs em `.kiro/specs/pingo/` (requirements, design, tasks, go-live). Consulte a
 - Manter `provider.data_collection: "deny"`. Se faltar provedor, avisar o usuário em vez de relaxar.
 - Piloto: uma chave do OpenRouter por pessoa, com teto de gasto. Público: servidor de IA (design, Apêndice A).
 
+## Lembretes manuais e compartilhar item (R14, Fase 17)
+- Item criado no formulário nasce **confirmado** porque salvar é ação do dono. Nunca criar salvamento automático de propostas vindas de mensagens.
+- O texto de compartilhamento é montado pelo código, com data absoluta, e **nunca** leva `evidence`, transcrição nem o texto original.
+- Conversas do WhatsApp: limpar o ruído em código antes da IA; o remetente é contexto, nunca responsável automático.
+
+## Finanças pessoais (R15, Fase 18; modo pessoal)
+- Só no **build pessoal** do dono (`VITE_PINGO_PERSONAL=1`). Nunca no AAB público nem no APK de outras pessoas. O plano gratuito do Meu Pluggy é só para uso pessoal (até 5 conexões, sem uso comercial).
+- **Somente leitura.** Nenhum pagamento, transferência nem chamada de escrita.
+- Client ID, Client Secret e `itemId`s: digitados direto no destino (`pnpm finance:set-secret` no Mac, Ajustes no app); Keychain/Keystore; nunca em `.env`, banco, logs, backup ou chat. Nunca pedir nem imprimir.
+- Dados financeiros ficam em `pingo-fin.db`, **fora do Auto Backup e da exportação padrão**. Logs, erros e painel de desenvolvedor sem valores, descrições nem ids de conta.
+- **IA só recebe totais por categoria e período.** Nunca descrições, estabelecimentos, valores individuais, contas, saldos por conta, CPF ou nomes. Mostrar ao dono o que será enviado.
+- Os números exibidos vêm do código; a IA só redige. Valores em centavos inteiros. Pagamento de fatura e transferência entre contas próprias não contam como gasto.
+- HTTP liberado só para `https://api.pluggy.ai/*`, em capability própria do build pessoal. Texto fixo: informativo, não é consultoria financeira.
+
 ## Segredos e privacidade
 - Segredos nunca no repositório, no banco ou em logs. OpenRouter no cofre do sistema (Keystore no Android, Keychain no Mac). Chave de assinatura do APK/AAB fora do repositório.
 - Logs sem conteúdo de mensagens.

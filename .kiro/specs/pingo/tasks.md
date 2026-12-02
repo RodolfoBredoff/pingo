@@ -4,6 +4,10 @@
 
 Regras de ouro desta etapa: **provar o risco antes de construir** (Fase 6) e **custo mínimo na AWS** (hoje nada roda lá; ver R13).
 
+## Próximos trabalhos definidos em 02/12/2026 (leia primeiro)
+
+Duas frentes novas, já especificadas (requisitos R14 e R15, design §14 e §15). Ordem combinada: **Fase 17** (lembretes manuais e compartilhar item), **protótipo F1** (leitura do Meu Pluggy no Mac), **Fase 18** (painel de finanças no Android) e, entre uma e outra, os testes pendentes da Fase 6. Decisões do dono: nada vira confirmado sem toque (com "Confirmar todos"); finanças só em modo pessoal e fora da versão pública; a IA só recebe totais por categoria. Nada de código dessas fases foi escrito ainda.
+
 ## Onde paramos (começa aqui)
 
 **Estado em 27/11/2026, à noite.** Caminho decidido: **app nativo (Tauri) no Android**; o PWA (Fase 6B) não foi testado e fica guardado. O app roda num Redmi Note 11 (Android 13, MIUI) ligado por cabo, commit `68ecf42` no GitHub.
@@ -228,11 +232,41 @@ O código existe e está testado, mas **nada está implantado**: a pilha `PingoR
 - **Riscos a validar com a Meta real:** áudio de voz do WhatsApp (OGG/Opus) na extração; formato exato dos botões de resposta rápida nos modelos; o app só confirma a mensagem depois de tratá-la, mas se travar no meio do tratamento a mensagem reentregue é descartada como duplicada
 
 
+## Fase 17: Lembretes que nascem no Pingo e saem para o WhatsApp (R14)
+- [ ] 17.1 Core `manual/create.ts`: `createManualItem` valida o formulário, grava o item **confirmado** sem mensagem de origem e cria os lembretes (presets: padrão do tipo, no horário, 1 h antes, 1 dia antes, nenhum). Sem IA e sem rede
+- [ ] 17.2 Core `manual/share-text.ts`: `renderShareText` (data absoluta com dia da semana, sem `evidence`, sem transcrição, linhas vazias omitidas, limites de tamanho)
+- [ ] 17.3 Core `manual/whatsapp-clean.ts`: limpar carimbos, remetentes, "mensagem apagada" e mídia oculta antes da IA; **colher no aparelho o formato real** que o WhatsApp entrega no Compartilhar (junto da 6.2) antes de fixar os padrões; se nada casa, devolver o texto original
+- [ ] 17.4 Extrator: dica de "conversa" no prompt (remetente é contexto, não responsável), título curto, só cria item com data, tarefa ou prazo explícitos; acrescentar ao conjunto de referência casos de grupo (convite, pedido, troca de horário, conversa fiada, vários remetentes) e rodar `pnpm compare` (gasta créditos do OpenRouter: confirmar o custo antes)
+- [ ] 17.5 Plugin: comando `shareText` (Kotlin, `ACTION_SEND` com seletor do sistema) + comando Rust; no computador, copiar para a área de transferência com toast; atalho "WhatsApp" por `wa.me/?text=` (opener)
+- [ ] 17.6 Interface: folha "Novo lembrete" (botão "+" na Agenda e na Conversa; animações da §10) e botões "Compartilhar" e "WhatsApp" nos cartões e na agenda; item novo entra no `sync` de lembretes do sistema
+- [ ] 17.7 Verificação: `pnpm --filter @pingo/core phase17` (criação, presets, validações, texto de compartilhamento sem dados proibidos, limpeza com os formatos coletados), typecheck, lint, Prettier, autoteste do desktop, e roteiro no aparelho: criar lembrete, ver notificação, compartilhar para o WhatsApp do outro celular, compartilhar uma conversa real de grupo para o Pingo
+- [ ] 17.8 Atualizar `design.md` §14 com o formato real do WhatsApp e os resultados do `compare`
+
+## Fase 18: Finanças pessoais por Open Finance (R15, modo pessoal)
+**Antes de começar (você):** criar conta em `meu.pluggy.ai`, conectar os bancos (até 5) e, no Dashboard da Pluggy, criar a aplicação com o conector **MeuPluggy**; guardar Client ID, Client Secret (aparece uma vez) e o `itemId` de cada conexão. **Nada disso vai no chat.**
+- [ ] 18.0 Escrever à Pluggy (meu-suporte@pluggy.ai) confirmando que um app pessoal que só você usa cabe no plano de uso pessoal; guardar a resposta aqui
+- [ ] 18.1 **Protótipo F1 (Mac):** `pnpm finance:set-secret` (entrada oculta, grava no Keychain, nunca imprime) e `pnpm finance:probe` (lê contas e 3 meses de transações e imprime só estrutura: tipos de conta, transações por mês, categorias, convenção de sinal, duplicatas, faturas, transferências, `consentExpiresAt`). Registrar os achados em `design.md` §15.1
+- [ ] 18.2 Core `finance/`: `pluggy-client` (cliente HTTP injetado, `apiKey` só em memória, paginação), `normalize` (centavos, sinal fixo, dia local) e **fixtures sintéticas** no formato real
+- [ ] 18.3 Core: `categories` (mapa para ~12 grupos + regras do dono) e `analytics` (totais por mês e categoria, média dos 3 meses, projeção do mês, assinaturas recorrentes, exclusão de fatura e de transferência entre contas)
+- [ ] 18.4 Core: `advice` (categoria acima da média, assinaturas, tarifas e juros, concentração, limite do cartão) com texto em português e números conferíveis
+- [ ] 18.5 Core: `ai-summary` com o **payload mínimo** e um teste que falha se aparecer qualquer campo proibido (descrição, estabelecimento, valor individual, conta, saldo por conta, CPF, nome); usa a função `text`; custo em `usage`
+- [ ] 18.6 Banco separado `pingo-fin.db` (migrations próprias) e regras de backup do Android que o excluem (`dataExtractionRules` e `fullBackupContent`); exportação padrão não o inclui (verificar com `adb shell bmgr` junto da 6.7)
+- [ ] 18.7 Cofre: liberar as chaves `pluggy_client_id`, `pluggy_client_secret` e `pluggy_item_ids` na lista de chaves permitidas do Rust (hoje só a do OpenRouter)
+- [ ] 18.8 **Build pessoal:** variável `VITE_PINGO_PERSONAL=1`, capability `finance.json` (HTTP só para `https://api.pluggy.ai/*`) e configuração mesclada com `--config`; conferir que o build público não contém o módulo nem a URL (busca no pacote)
+- [ ] 18.9 Plugin: `setSecureScreen` (`FLAG_SECURE`) para a aba de finanças
+- [ ] 18.10 Interface: Ajustes → Finanças (modo pessoal, campos de senha, testar conexão, limites, apagar dados financeiros) e aba Finanças (saldo, entradas × saídas, categorias, "Atenção", recomendações, assinaturas, transações com reclassificação, ocultar valores, "Resumo com IA" mostrando o que será enviado), com todos os estados
+- [ ] 18.11 Sincronização: ao abrir se passou de 6 h, "Atualizar agora", idempotente, aviso de autorização perto de vencer (30 dias) e fluxo de renovação, falha sem apagar dados
+- [ ] 18.12 "Apagar dados financeiros" separado e incluído em "Apagar meus dados"
+- [ ] 18.13 Verificação: `pnpm --filter @pingo/core phase18` (analytics e recomendações com fixtures, payload da IA), typecheck, lint, Prettier, `cargo check`; no aparelho: números conferidos à mão contra o app do banco, `adb logcat` sem valores nem descrições, captura de tela bloqueada, backup sem o banco financeiro
+- [ ] 18.14 (Depois) alertas por notificação ("gasto passou da média"), biometria para abrir a aba, exportação financeira explícita, metas de economia
+
 ## O que preciso de você, por fase
 | Quando | O quê |
 |---|---|
 | Amanhã (Fase 6) | Celular Android com cabo e Depuração USB; Android Studio instalado e aberto uma vez |
 | Fase 7 | Decidir o `applicationId` (sugestão: `br.com.pingo.app`) |
+| Fase 17 | O celular com WhatsApp (ou mandar uma conversa de grupo por Telegram/e-mail) para colher o formato real; confirmar o custo do `pnpm compare` |
+| Fase 18 | Conta no Meu Pluggy com os bancos conectados, aplicação no Dashboard e as credenciais **digitadas por você** no comando que pede entrada oculta; resposta da Pluggy sobre uso pessoal |
 | Fase 12 | Lista de pessoas do piloto; criar as chaves do OpenRouter com teto (eu te guio); coletar o feedback |
 | Fase 13 | Decisões de custo e região; conta de desenvolvedor da Google Play (taxa única); lista de 12 testadores |
 | Fase 15 | Xcode completo e conta Apple Developer |
@@ -242,4 +276,5 @@ O código existe e está testado, mas **nada está implantado**: a pilha `PingoR
 - **OpenRouter (celular):** Keystore do Android, colada pela pessoa no primeiro uso. No piloto, uma chave por pessoa com teto de gasto.
 - **Servidor de IA (público):** chave do Pingo no SSM Parameter Store, nunca no app.
 - **Chave de assinatura do APK/AAB:** fora do repositório, com cópia segura.
+- **Meu Pluggy (modo pessoal):** no Mac, Keychain (`pnpm finance:set-secret`, entrada oculta); no celular, Keystore, digitado nos Ajustes. Client ID, Client Secret e `itemId`s nunca em `.env`, banco, logs ou chat.
 - **Nunca cole chaves no chat.**

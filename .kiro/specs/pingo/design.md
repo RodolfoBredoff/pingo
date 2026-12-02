@@ -344,10 +344,13 @@ apps/
   relay/                    # PAUSADO: AWS CDK + Lambdas do relay de WhatsApp (pilha destruída)
 packages/
   core/                     # domínio, extração, agenda, canais, config/models.json, fixtures
+                            #   manual/ (R14: item manual, texto de compartilhamento, limpeza de WhatsApp)
+                            #   finance/ (R15: cliente Pluggy, normalização, análises, recomendações)
   shared/                   # tipos compartilhados
   tauri-plugin-pingo/       # NOVO: plugin nativo (Rust + Kotlin): Compartilhar, cofre, microfone, share_file, boot
 scripts/
   android-doctor.sh         # confere o ambiente Android (pnpm android:doctor)
+  finance-*.mjs             # modo pessoal: finance:set-secret e finance:probe (Mac; ver §15)
 .kiro/                      # specs e steering
 ```
 
@@ -371,6 +374,12 @@ Atenção: o projeto Android gerado pelo Tauri (`src-tauri/gen/android`) **preci
 | Regras da Play mudam (nível de API, testadores) | Atraso na publicação | Conferir na véspera; começar o teste fechado cedo |
 | Tauri mobile menos maduro que desktop | Atraso | Protótipos primeiro; plugin próprio para o que é crítico; plano B: Capacitor com o mesmo core |
 | Preços de AWS e OpenRouter mudam | Custo | Conferir no dia; modelos em arquivo de configuração |
+| Finanças: termos do Meu Pluggy (uso pessoal, 5 conexões, sem uso comercial) | Perder o acesso ou violar o plano | Recurso só no build pessoal; confirmar com a Pluggy antes de qualquer uso por terceiros |
+| Finanças: autorização de 1 ano vence e as leituras voltam vazias | Painel mostra "sem gastos" por engano | Ler `consentExpiresAt`; aviso com 30 dias; tela de renovação (R15.5) |
+| Finanças: dados sensíveis vazam por backup, captura de tela, IA ou log | Exposição de dados bancários | Banco separado fora do Auto Backup, tela protegida, IA só com totais por categoria, logs sem valores (§15) |
+| Finanças: fatura do cartão e transferências contadas em dobro | Números errados e recomendações erradas | Regras de exclusão (R15.7) e verificação com dados reais no protótipo F1 |
+| Finanças: categorias da API erradas ou diferentes por banco | Recomendações ruins | Reclassificação local persistente (R15.8); conjunto curto de categorias |
+| Mensagem do WhatsApp compartilhada tem formato que o Pingo não entende | Cartão ruim | Casos reais no conjunto de referência; limpeza em código antes da IA (R14.5) |
 
 ## 13. Decisões
 
@@ -384,6 +393,11 @@ Atenção: o projeto Android gerado pelo Tauri (`src-tauri/gen/android`) **preci
 7. Público: gratuito com limite; assinatura depois.
 8. Conta AWS: `publishing` (025843049355). Região do servidor de IA a decidir.
 
+**Tomadas em 02/12/2026**
+9. Novo lembrete manual salva já confirmado; **não** há salvamento automático sem toque do dono; "Confirmar todos" permanece (R14.2, R14.6).
+10. Compartilhar um item usa o menu do sistema e um atalho `wa.me/?text=`; o Pingo continua sem enviar nada sozinho (R14.3).
+11. Finanças: **modo pessoal**, só no aparelho do dono, fora da versão pública (R15.1). IA só recebe totais por categoria (R15.11). Dados num banco separado, fora do backup (R15.12). Primeiro um protótipo no Mac (F1), depois o painel no Android.
+
 **Em aberto**
 0. **PWA × app nativo (Tauri).** Um protótipo de PWA (`apps/pwa-lab`, tarefas 6B) decide. O PWA recebe o Compartilhar (Android) e instala por link, mas **não agenda aviso local**: os lembretes passam a depender de um servidor de push (centavos na AWS, payload só com o id). O nativo agenda localmente e é mais robusto, mas pede toolchain, plugin Kotlin e APK. Os dois podem se combinar (PWA agora, empacotar depois)
 1. Identificador do app (`applicationId`): usar `br.com.pingo.app`? Não muda depois de publicar.
@@ -392,6 +406,116 @@ Atenção: o projeto Android gerado pelo Tauri (`src-tauri/gen/android`) **preci
 4. Onde hospedar a política de privacidade (GitHub Pages resolve).
 5. Limite do plano gratuito (extrações por mês) e como medir no piloto.
 6. Conta de desenvolvedor da Play: pessoal (exige os 12 testadores) ou de organização.
+
+## 14. Lembretes manuais e compartilhar item (R14)
+
+**O que já existe e se reaproveita:** `items.source_message_id` aceita vazio; `defaultReminderTimes` e a criação de lembretes (`domain/reminders.ts`); `renderCardText` (`channels/wire.ts`, texto do cartão com emoji por tipo); o cartão com Confirmar, Editar, Descartar e "Passar para…"; o plugin próprio para chamar o menu do sistema.
+
+### 14.1 Novo lembrete (R14.1, R14.2)
+- **Core** (`packages/core/src/manual/create.ts`): `createManualItem(db, input, { now, tz })` valida o formulário (título de 1 a 120 caracteres; fim depois do início; data no passado vira aviso, não erro), grava o item com `status = confirmed`, `confidence = 1`, `source_message_id = NULL` e cria os lembretes. Devolve o item e o que foi agendado. Sem IA e sem rede.
+- **Tipo e horário:** evento (tem início), prazo (tem "até"), tarefa (sem horário). Dia inteiro quando não há hora. As regras de lembrete por tipo são as de R5.1.
+- **Aviso:** presets calculados pelo código (`padrão do tipo`, `no horário`, `1 h antes`, `1 dia antes às 9h`, `nenhum`). Lembretes passados são descartados com aviso.
+- **Interface:** botão "+" na Agenda e na Conversa abre uma folha deslizante (mesmo vocabulário visual do cartão, cores por tipo da §10). Campos como no cartão, para o dono reconhecer o resultado. Ao salvar, o item entra na agenda com a animação de confirmar já existente.
+- **Reconciliação:** o item novo passa pelo mesmo `sync` de lembretes do sistema (§6); nada de caminho especial.
+
+### 14.2 Compartilhar um item (R14.3, R14.4, R14.7)
+- **Texto** (`packages/core/src/manual/share-text.ts`): `renderShareText(item, { tz, contactName? })`. Exemplo:
+
+```
+📅 *Reunião de pais*
+🗓 qui., 03/12 às 19:00
+📍 Escola, sala 12
+👤 Responsável: Rodolfo
+Levar a autorização assinada.
+```
+- Regras: título até 120 caracteres, resumo até 200, sem `evidence`, sem transcrição, sem "amanhã/hoje" (data absoluta com dia da semana), linhas ausentes não aparecem (nada de "não informado" para quem recebe). Limite de 4.000 caracteres.
+- **Android:** comando `shareText(text)` no plugin próprio (`Intent.ACTION_SEND`, `text/plain`, seletor do sistema). O atalho "WhatsApp" abre `https://wa.me/?text=<texto codificado>` pelo `tauri-plugin-opener`, e o dono escolhe a conversa.
+- **Computador:** copia para a área de transferência e mostra toast.
+- **Relação com "Passar para…" (R6):** continua existindo para quem quer acompanhar confirmação ("Confirmou"). Compartilhar é só "mandar o texto".
+
+### 14.3 Mensagens do WhatsApp (R14.5)
+- **Limpeza em código, antes da IA** (`packages/core/src/manual/whatsapp-clean.ts`): reconhece linhas com carimbo e remetente (por exemplo `[14:03, 12/11/2026] Ana: texto`, `12/11/2026 14:03 - Ana: texto`) e as converte para `Ana (14:03): texto`; remove "mensagem apagada", "<Mídia oculta>", "Aguardando mensagem", reações soltas e linhas vazias; junta mensagens consecutivas do mesmo remetente. Se nada casa, devolve o texto original (nunca perde conteúdo).
+- **Prompt:** o extrator recebe uma dica de que o texto é uma conversa. Instruções: o remetente é contexto, não responsável; só cria item com data, tarefa ou prazo explícitos; título curto e legível; campos ausentes como "não informado".
+- **Formato real a validar:** o formato exato que o WhatsApp entrega no Compartilhar muda por versão e idioma. Validar com mensagens reais no aparelho (item 6.2 e Fase 17) antes de fixar os padrões.
+- **Conjunto de referência:** acrescentar casos de conversa de grupo (convite, pedido de tarefa, troca de horário, só conversa fiada, vários remetentes). `pnpm compare` mede o efeito.
+- **Custo:** a limpeza reduz tokens; medir no piloto (`medicoes.md`).
+
+## 15. Finanças pessoais por Open Finance (R15, modo pessoal)
+
+### 15.1 O que a Pluggy permite (fonte: documentação oficial, "Uso pessoal", conferida em 02/12/2026)
+- Plano **gratuito**, sem prazo de teste, **só para uso pessoal**: até **5 conexões**, **sem uso comercial**. Quem cria produto para outros usa a integração comercial e fala com Vendas.
+- Fluxo: conectar os bancos em `meu.pluggy.ai` → no painel (Dashboard) da Pluggy, aplicação com o conector **MeuPluggy** → copiar `itemId`, Client ID e Client Secret (o secret só aparece uma vez).
+- **API:** `POST https://api.pluggy.ai/auth` (`clientId`, `clientSecret`) devolve uma `apiKey` com validade de 2 horas; depois `GET /accounts?itemId=…` e `GET /transactions?accountId=…` (cabeçalho `X-API-KEY`). Itens do Meu Pluggy se atualizam sozinhos a cada 24 h e **não** aceitam atualização manual. `GET /v2/items` **não** existe para contas Meu Pluggy; guarde os `itemId`.
+- **Autorização de 1 ano.** Depois, as leituras voltam vazias e o item vira `LOGIN_ERROR` / `USER_AUTHORIZATION_EXPIRED`. `consentExpiresAt` (em `GET /items/{id}`) mostra quando vence. Renovar = repetir o login do MeuPluggy; o `itemId` pode mudar, então reconciliar por ids próprios das transações.
+- Pontos que o protótipo F1 precisa confirmar com dados reais: sinal dos valores (crédito/débito), campo e conjunto de categorias, paginação, quanto histórico cada banco entrega, como aparecem faturas de cartão e transferências entre contas.
+
+### 15.2 Camadas
+```mermaid
+flowchart LR
+  subgraph App["App (build pessoal)"]
+    UI["Aba Finanças"] --> FIN["core/finance"]
+    FIN --> FDB[("pingo-fin.db<br/>fora do backup")]
+    FIN --> VAULT["Cofre (Keystore)<br/>Client ID, Secret, itemIds"]
+  end
+  FIN -- "HTTPS, só api.pluggy.ai" --> PLUGGY["Pluggy API"]
+  FIN -. "só totais por categoria" .-> AI["OpenRouter (opcional)"]
+```
+- `packages/core/src/finance/` é TypeScript puro (nada de Tauri nem AWS). O cliente HTTP é **injetado** (`fetch` do plugin HTTP no app, `fetch` normal nos scripts), como já é feito com a IA.
+  - `pluggy-client.ts`: `authenticate`, `getItem`, `listAccounts`, `listTransactions` (paginado, janela `from/to`). A `apiKey` fica só na memória e é renovada antes de vencer.
+  - `normalize.ts`: converte para o modelo local (centavos inteiros, sinal fixo: entrada positiva, saída negativa, datas em UTC e dia local no fuso do dono).
+  - `categories.ts`: mapa da categoria da Pluggy para ~12 grupos em português (Moradia, Mercado, Restaurantes, Transporte, Saúde, Educação, Lazer, Assinaturas, Impostos e tarifas, Cartão e juros, Renda, Transferências, Outros) + regras locais do dono.
+  - `analytics.ts`: totais por mês e categoria, linha de base (média dos 3 meses completos anteriores), projeção do mês corrente, assinaturas recorrentes (mesmo estabelecimento normalizado, valor dentro de 5%, 3 meses seguidos), exclusão de pagamento de fatura e de transferência entre contas próprias (R15.7).
+  - `advice.ts`: regras que devolvem `Recommendation { id, kind, severity, title, text, amountCents, period, transactionIds[] }` com texto em português por modelo, **sem IA**. Regras do primeiro corte: categoria acima da média (projeção ≥ 1,5× a média e diferença ≥ R$ 100, ajustável), assinaturas recorrentes, tarifas e juros, concentração (os 3 maiores estabelecimentos passam de 40% de uma categoria), uso do limite do cartão acima de 80%.
+  - `ai-summary.ts`: monta o **payload mínimo** (§15.5) e o prompt; usa a função `text` do `models.json`.
+
+### 15.3 Dados (banco separado `pingo-fin.db`)
+```
+fin_connection(id, label, connector, consent_expires_at, last_sync_at, status)
+fin_account(id PK da Pluggy, connection_id, type, subtype, name, currency,
+            balance_cents, credit_limit_cents NULL, updated_at)
+fin_transaction(id PK da Pluggy, account_id, date_utc, local_day, amount_cents,
+                kind, description, merchant, category_raw, category, category_override,
+                counts_as_spending, status, created_at)
+      -- índices: (local_day), (account_id, local_day), (category, local_day)
+fin_rule(id, match_kind, match_value, category)   -- reclassificação do dono
+fin_setting(key, value)                            -- limites, ocultar valores, tela protegida
+```
+- Banco **separado** do `pingo.db` para poder excluí-lo do Auto Backup (`dataExtractionRules`/`fullBackupContent`) e do arquivo de exportação (R15.12). Mesmo driver (`tauri-plugin-sql`), outro arquivo.
+- `description` e `merchant` ficam só no aparelho e nunca vão à IA (R15.11).
+- O cofre guarda `pluggy_client_id`, `pluggy_client_secret` e `pluggy_item_ids` (lista). Nada disso entra em `settings`.
+
+### 15.4 Sincronização
+1. Ao abrir a aba (ou em "Atualizar agora"): se a última leitura tem mais de 6 h, autentica e, para cada conexão, lê contas e transações a partir da última data lida (ou 6 meses atrás, na primeira vez), com paginação.
+2. Grava com `INSERT … ON CONFLICT(id) DO UPDATE` (idempotente). Marca `counts_as_spending` pelas regras de R15.7.
+3. Lê `consentExpiresAt` de cada conexão e atualiza o aviso de expiração. Resposta vazia com data já vencida mostra o fluxo de renovação (R15.5).
+4. Falha de rede, 401/429/5xx: mostra o estado e mantém os dados locais; nova tentativa na próxima abertura. Sem nova tentativa em laço.
+5. **Rede:** o plugin HTTP do Tauri é liberado só para `https://api.pluggy.ai/*`, numa capability própria (`finance.json`) que só entra na configuração do build pessoal (arquivo de configuração mesclado com `--config`).
+
+### 15.5 IA (opcional, R15.10 e R15.11)
+- **Quando:** só ao tocar "Resumo com IA". O app mostra antes o JSON que será enviado e o custo estimado.
+- **Payload (único conteúdo que sai do aparelho):**
+```json
+{ "mes": "2026-11", "moeda": "BRL",
+  "entradas_centavos": 850000, "saidas_centavos": 612300,
+  "categorias": [ { "nome": "Restaurantes", "total_centavos": 123000, "media_3m_centavos": 82000 } ],
+  "alertas": [ { "tipo": "categoria_acima_da_media", "categoria": "Restaurantes" } ] }
+```
+- Proibido no payload: descrições, estabelecimentos, valores individuais, contas, saldos por conta, CPF e nomes. Há um teste no `core` que falha se qualquer campo fora dessa lista aparecer.
+- **Saída:** texto curto (até 120 palavras) com tom neutro e sugestões gerais. O app mostra os números sempre a partir do código; se o texto da IA trouxer um número que não está no payload, o app descarta o resumo e mostra só as recomendações por regras.
+- `provider.data_collection: "deny"` e custo registrado em `usage` (role `text`).
+
+### 15.6 Interface
+- **Aba "Finanças"** só aparece com o modo pessoal ligado. Cor de destaque: `berry` (pagamento, §10). Respeita `prefers-reduced-motion`.
+- **Blocos:** saldo consolidado (contas separadas de investimentos), entradas × saídas do mês, gastos por categoria (barras horizontais animadas, toque abre as transações da categoria), "Atenção" (gastos acima do normal), recomendações, assinaturas, transações recentes (toque para reclassificar), "Resumo com IA".
+- **Estados:** sem credenciais (passo a passo curto para o Meu Pluggy, com campos de digitação), sincronizando, offline com a data da última atualização, autorização perto de vencer ou vencida, erro.
+- **Privacidade na tela:** botão "ocultar valores" e tela protegida (`FLAG_SECURE` pelo plugin próprio: bloqueia captura e a miniatura em apps recentes). Opcional futuro: pedir biometria para abrir a aba.
+- **Ajustes → Finanças:** ligar modo pessoal, digitar Client ID, Client Secret e `itemId`s (campos de senha), testar conexão, limites das recomendações, "Apagar dados financeiros".
+
+### 15.7 Protótipo F1 (Mac, antes de qualquer interface)
+- `pnpm finance:set-secret`: pede Client ID, Client Secret e `itemId`s com **entrada oculta** e grava no Keychain do Mac. O comando nunca imprime os valores.
+- `pnpm finance:probe`: autentica, lista contas e lê 3 meses de transações e imprime **apenas estrutura**: quantidade de contas por tipo, transações por mês, conjunto de categorias, convenção de sinal, presença de duplicatas, como aparecem faturas e transferências, e o `consentExpiresAt` (só a data). Nada de descrições, valores ou ids.
+- Resultado: decisões registradas aqui (§15.1, itens "a confirmar") e `fixtures` sintéticas que imitam o formato para os testes do `core`, sem dados reais.
+- O sandbox da Pluggy serve para testar o fluxo sem dados reais; a conexão Meu Pluggy é sempre real.
 
 ## Apêndice A. Servidor de IA (fase pública)
 
