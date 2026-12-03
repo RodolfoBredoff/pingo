@@ -320,6 +320,7 @@ Mudanças no código: `offerToContact` deixa de enviar por canal e passa a devol
 - **Botão voltar** e **gestos de navegação** fazem parte do layout (áreas seguras).
 - **Google Play:** pacote AAB assinado, política de privacidade pública, formulário de segurança de dados, nível de API mínimo exigido (muda todo ano) e, para contas pessoais novas, teste fechado com 12 testadores por 14 dias seguidos.
 - **Compartilhar entrega o texto, não o contexto** (remetente, hora). Não dá para saber quem escreveu.
+- **O WhatsApp não oferece "Compartilhar" para mensagens de texto** (achado em 02/12/2026, Samsung Galaxy S24, WhatsApp e WhatsApp Business). Ao selecionar uma mensagem de texto só há Responder, Copiar, Encaminhar (que fica dentro do WhatsApp) e afins. O ícone de compartilhar existe para **mídia** (foto, PDF, áudio) e a conversa inteira sai por **Exportar conversa** (arquivo `.txt`). Consequência: a entrada de texto do WhatsApp passa a ser **copiar e colar** (botão "Colar" no Pingo) e **Exportar conversa → Pingo** (a tratar `text/plain` com arquivo). O bot da Meta (que receberia por encaminhamento) segue pausado (Apêndice B).
 
 ## 10. Design system (app e cartões)
 
