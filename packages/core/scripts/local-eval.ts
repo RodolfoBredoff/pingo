@@ -19,13 +19,15 @@ interface Fixture {
   /** Título esperado do primeiro item (comparado sem acento e sem diferença de maiúsculas). */
   title?: string
 }
-const holdoutName = process.argv.includes('--holdout3')
-  ? 'messages-holdout3'
-  : process.argv.includes('--holdout2')
-    ? 'messages-holdout2'
-    : process.argv.includes('--holdout')
-      ? 'messages-holdout'
-      : 'messages'
+const holdoutName = process.argv.includes('--holdout4')
+  ? 'messages-holdout4'
+  : process.argv.includes('--holdout3')
+    ? 'messages-holdout3'
+    : process.argv.includes('--holdout2')
+      ? 'messages-holdout2'
+      : process.argv.includes('--holdout')
+        ? 'messages-holdout'
+        : 'messages'
 const file = JSON.parse(readFileSync(join(here, `../fixtures/${holdoutName}.json`), 'utf8')) as {
   defaultNow: string
   tz: string

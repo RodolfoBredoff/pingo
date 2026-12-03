@@ -11,6 +11,8 @@ export interface ExpectedItem {
   assignee?: string
   /** Ninguém foi designado: o remetente da conversa não pode virar responsável (R14.5). */
   noAssignee?: boolean
+  /** Trecho que precisa aparecer no resumo (ex.: itens de uma lista). */
+  summaryHas?: string
 }
 
 export interface Expectation {
@@ -63,6 +65,9 @@ function mismatch(actual: ExtractedItem, exp: ExpectedItem, tz: string): string[
   if (exp.assignee) {
     const hay = norm(`${actual.assignee_hint ?? ''} ${actual.title} ${actual.summary ?? ''}`)
     if (!hay.includes(norm(exp.assignee))) why.push('sem responsável')
+  }
+  if (exp.summaryHas && !norm(actual.summary ?? '').includes(norm(exp.summaryHas))) {
+    why.push(`resumo sem "${exp.summaryHas}"`)
   }
   if (exp.noAssignee && actual.assignee_hint) {
     why.push(`inventou responsável ("${actual.assignee_hint}")`)

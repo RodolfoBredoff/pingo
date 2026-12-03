@@ -1,0 +1,102 @@
+{
+  "defaultNow": "2026-11-07T21:00:00-03:00",
+  "tz": "America/Sao_Paulo",
+  "fixtures": [
+    {
+      "id": "l-churrasco",
+      "input": {
+        "text": "Lista para o churrasco:\n2 kg de carne\n1 pacote de pão de alho\n6 cervejas\ncarvão"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "noDate": true,
+            "summaryHas": "carne"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Lista para o churrasco"
+    },
+    {
+      "id": "l-sugestao",
+      "input": {
+        "text": "Sugestão para comprar:\n5 litros de água\n4 refrigerantes\n2 sucos de uva\nIsso rende bem para um jantar de 3 horas."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "noDate": true,
+            "summaryHas": "refrigerantes"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Sugestão para comprar"
+    },
+    {
+      "id": "l-viagem",
+      "input": {
+        "text": "Levar para a viagem:\n- protetor solar\n- toalha\n- chapéu"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "noDate": true,
+            "summaryHas": "toalha"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Levar para a viagem"
+    },
+    {
+      "id": "l-material",
+      "input": {
+        "text": "Material da escola:\ncaderno\nlápis\nborracha\nPrecisa estar na mochila até segunda."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task", "deadline"],
+            "date": ["2026-11-09"],
+            "summaryHas": "caderno"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "l-pendencias",
+      "input": {
+        "text": "Pendências de hoje:\nligar pro contador\npagar o aluguel\nenviar o relatório"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task", "payment"],
+            "noDate": true
+          }
+        ],
+        "maxItems": 4
+      }
+    },
+    {
+      "id": "l-texto-longo-sem-acao",
+      "input": {
+        "text": "O Brasil tem dimensões continentais e uma diversidade enorme de clima, relevo e cultura, o que explica por que cada região tem hábitos tão diferentes de alimentação, de festa e de trabalho ao longo do ano inteiro."
+      },
+      "expect": {
+        "actionable": false
+      }
+    }
+  ]
+}

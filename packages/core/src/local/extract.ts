@@ -168,6 +168,26 @@ interface Sentence {
   text: string
   /** Remetente da mensagem, só como contexto (nunca responsável). */
   sender: string | null
+  /** Itens de uma lista sob um cabeçalho ("Lista para o churrasco:"). */
+  list?: string[]
+}
+
+/** Cabeçalhos que anunciam uma lista de coisas a fazer, comprar ou levar. */
+const LIST_HEADER =
+  /\b(lista|compras?|comprar|levar|trazer|traga|material|pendencias?|tarefas?|afazeres|checklist|sugestao|itens|necessario|faltam|falta|precisa|buscar|separar|providenciar|lembrar|organizar|presentes?)\b/
+const BULLET = /^\s*(?:[-–—•*·]|\d{1,2}[.)])\s+/
+
+/** Linha curta, sem ponto final, que parece um item de lista e não uma frase. */
+function looksLikeListItem(line: string): boolean {
+  const t = line.trim()
+  if (!t || t.length > 70) return false
+  if (BULLET.test(t)) return true
+  return !/[.!?]$/.test(t)
+}
+
+function startsWithInfinitive(line: string): boolean {
+  const w = fold(line.replace(BULLET, '').trim()).match(/^[a-z]{4,}/)?.[0] ?? ''
+  return /(ar|er|ir)$/.test(w) && !NOT_VERBS.test(w)
 }
 
 const CHAT_PREFIX = /^\s*\[\d{1,2}:\d{2}(?::\d{2})?\]\s*[^:\n]{1,40}:\s*/
@@ -178,8 +198,24 @@ const ABBREV_SAFE_SPLIT =
 
 export function splitSentences(input: string, chat: boolean): Sentence[] {
   const out: Sentence[] = []
-  for (const rawLine of input.normalize('NFC').split(/\n+/)) {
+  const lines = input.normalize('NFC').split(/\n+/)
+  for (let li = 0; li < lines.length; li++) {
+    const rawLine = lines[li]!
     let line = rawLine.trim()
+
+    // Cabeçalho com ":" seguido de itens curtos = uma lista (e não uma tarefa por linha).
+    if (line.endsWith(':') && line.length <= 80 && LIST_HEADER.test(fold(line))) {
+      const items: string[] = []
+      let j = li + 1
+      while (j < lines.length && looksLikeListItem(lines[j]!)) items.push(lines[j++]!.trim())
+      const verbs = items.filter(startsWithInfinitive).length
+      if (items.length >= 2 && verbs / items.length < 0.6) {
+        out.push({ text: line.slice(0, -1).trim(), sender: null, list: items })
+        li = j - 1
+        continue
+      }
+    }
+
     let sender: string | null = null
     const m = CHAT_PREFIX.exec(line) ?? (chat ? CHAT_PREFIX2.exec(line) : null)
     if (m) {
@@ -246,6 +282,8 @@ interface Draft {
   summaryParts: string[]
   /** Permite anexar a frase seguinte sem data (preparativos). */
   open: boolean
+  /** Veio de uma lista sob cabeçalho. */
+  isList?: boolean
 }
 
 function iso(date: string, time: string | null | undefined): string {
@@ -264,12 +302,32 @@ export function extractLocally(
   let last = null as Draft | null
 
   const units = sentences.flatMap((s) =>
-    explode(s.text.normalize('NFC'), today).map((text) => ({ ...s, text })),
+    s.list ? [s] : explode(s.text.normalize('NFC'), today).map((text) => ({ ...s, text })),
   )
 
   for (const s of units) {
     const original = s.text
     const folded = fold(original)
+
+    // Lista: o cabeçalho é o título e os itens vão para o resumo (a frase seguinte pode dar o prazo).
+    if (s.list) {
+      const draft = makeDraft({
+        kind: 'task',
+        title: tidyTitle(original),
+        date: null,
+        time: null,
+        endTime: null,
+        location: null,
+        assignee: null,
+        sentence: [original, ...s.list].join('; '),
+        confidence: 0.6,
+      })
+      draft.summaryParts.push(s.list.map((i) => i.replace(BULLET, '')).join(', '))
+      draft.isList = true
+      drafts.push(draft)
+      last = draft
+      continue
+    }
     if (
       PROMO.test(folded) ||
       INJECTION.test(folded) ||
@@ -316,6 +374,21 @@ export function extractLocally(
         last.item.missing = last.item.missing.filter((m) => m !== 'when')
         continue
       }
+    }
+
+    // --- Prazo logo depois de uma lista ("Precisa estar na mochila até segunda"): é da lista.
+    if (
+      date &&
+      last?.isList &&
+      !last.item.due &&
+      DEADLINE_BEFORE.test(folded.slice(0, date.start)) &&
+      !EVENT_NOUN.test(folded)
+    ) {
+      last.item.due = iso(date.date, time?.time)
+      last.item.all_day = !time
+      last.item.missing = last.item.missing.filter((m) => m !== 'when')
+      last.item.confidence = Math.max(last.item.confidence, 0.72)
+      continue
     }
 
     // --- Frase sem data: preparativos do item anterior, ou tarefa avulsa.
