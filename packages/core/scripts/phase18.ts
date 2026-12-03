@@ -20,7 +20,7 @@ const calls: Call[] = []
 let authCount = 0
 let failAuth = false
 
-/** API falsa: /auth devolve uma chave por chamada; /transactions tem 3 páginas de 2. */
+/** API falsa: /auth devolve uma chave por chamada; /v2/transactions tem 3 páginas de 2 (cursor). */
 const fake: FetchLike = async (url, init) => {
   calls.push({
     url,
@@ -55,13 +55,15 @@ const fake: FetchLike = async (url, init) => {
       results: [{ id: 'conta1', type: 'BANK' }],
     })
   }
-  if (path.startsWith('/transactions')) {
-    const page = Number(new URL(url).searchParams.get('page'))
+  if (path.startsWith('/transactions'))
+    return reply(410, { message: 'This endpoint is deprecated.' })
+  if (path.startsWith('/v2/transactions')) {
+    const q = new URL(url).searchParams
+    const after = q.get('after')
+    const page = after ? Number(after.replace('cursor-', '')) : 1
     return reply(200, {
-      total: 6,
-      totalPages: 3,
-      page,
       results: [{ id: `t${page}a` }, { id: `t${page}b` }],
+      next: page < 3 ? `?accountId=${q.get('accountId')}&after=cursor-${page + 1}` : null,
     })
   }
   return reply(404, { message: 'rota inesperada' })
@@ -106,9 +108,16 @@ check(
 )
 const txCalls = calls.slice(before).filter((c) => c.url.includes('/transactions'))
 check(
-  txCalls.length === 3 &&
-    txCalls.every((c) => c.url.includes('accountId=conta1') && c.url.includes('from=2026-09-01')),
-  'cada página pede a conta e a data inicial',
+  txCalls.length === 3 && txCalls.every((c) => c.url.includes('/v2/transactions')),
+  'usa só /v2/transactions (o /transactions antigo devolve 410)',
+)
+check(
+  txCalls[0]!.url.includes('accountId=conta1') && txCalls[0]!.url.includes('dateFrom=2026-09-01'),
+  'a primeira página pede a conta e dateFrom',
+)
+check(
+  txCalls[1]!.url.includes('after=cursor-2') && txCalls[2]!.url.includes('after=cursor-3'),
+  'as páginas seguintes seguem o cursor `next` devolvido pela API',
 )
 check(
   txCalls.every((c) => c.method === 'GET'),

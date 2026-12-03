@@ -49,6 +49,12 @@ export interface PluggyPage<T> {
   results: T[]
 }
 
+/** `GET /v2/transactions`: paginação por cursor. `next` é a query string pronta da próxima página. */
+export interface PluggyCursorPage<T> {
+  results: T[]
+  next: string | null
+}
+
 export type FetchLike = (
   url: string,
   init?: { method?: string; headers?: Record<string, string>; body?: string },
@@ -125,20 +131,26 @@ export class PluggyClient {
     return r.results ?? []
   }
 
-  /** Todas as transações da conta desde `from` ("YYYY-MM-DD"), seguindo a paginação. */
+  /**
+   * Todas as transações da conta desde `from` ("YYYY-MM-DD"), por `GET /v2/transactions` (o
+   * `GET /transactions` antigo foi aposentado e devolve 410). Segue o cursor `next` até acabar.
+   */
   async listTransactions(
     accountId: string,
     from: string,
     to?: string,
-    maxPages = 40,
+    maxPages = 60,
   ): Promise<PluggyTransaction[]> {
     const out: PluggyTransaction[] = []
+    const q = new URLSearchParams({ accountId, dateFrom: from })
+    if (to) q.set('dateTo', to)
+    let query = `?${q.toString()}`
     for (let page = 1; page <= maxPages; page++) {
-      const q = new URLSearchParams({ accountId, from, pageSize: '500', page: String(page) })
-      if (to) q.set('to', to)
-      const r = await this.call<PluggyPage<PluggyTransaction>>(`/transactions?${q.toString()}`)
+      const r = await this.call<PluggyCursorPage<PluggyTransaction>>(`/v2/transactions${query}`)
       out.push(...(r.results ?? []))
-      if (page >= (r.totalPages ?? 1)) break
+      if (!r.next) break
+      // `next` já é a query string completa ("?accountId=…&after=…"): anexa como veio.
+      query = r.next.startsWith('?') ? r.next : `?${r.next}`
     }
     return out
   }
