@@ -50,7 +50,12 @@ Nota em casos de texto, sem rede e sem custo (`pnpm --filter @pingo/core local:e
 | Conjunto original (`messages.json`, texto) | 35 | 29 de 35 (83%), já com as regras escritas olhando esses casos | 35 de 35 |
 | `messages-holdout.json` (inéditos) | 24 | **15 de 24 (62%)** | 24 de 24 (contaminado) |
 | `messages-holdout2.json` (inéditos, informais) | 24 | **21 de 24 (87,5%)** | 24 de 24 (contaminado) |
+| `messages-holdout3.json` (lembretes pessoais: "quero lembrar de…", "preciso…", "me lembra de…"), escrito depois de uma frase real digitada no Samsung S24 | 12 | **2 de 12 (17%)** | 12 de 12 (contaminado) |
 
 **Leitura honesta:** o número que vale é o de casos nunca vistos, entre 62% e 87%. Os lotes servem para achar falhas, não para provar 100%. Para medir de novo, escrever um terceiro lote **antes** de olhar o resultado. Erros típicos da primeira rodada: "14 horas", várias datas numa frase, "até" como prazo, endereço com "Av.", evento só com hora, mensagem remarcada, felicitações e frases no passado.
 
 Comparação com IA (mesmo conjunto, só os 7 casos de conversa): `gemini-2.5-flash-lite` 7/7, `gpt-oss-120b` 6/7, custo US$ 0,0019. Texto simples custa cerca de US$ 0,0001 por chamada com IA; por regras, zero.
+
+**Achado no aparelho (02/12/2026, Samsung Galaxy S24, Android 17, sem IA e sem chave):** a frase real "Quero lembrar de mandar mensagem para o Fred" gerou o cartão certo (tarefa, sem data), mas com o título "Quero lembrar de mandar mensagem para o Fred" em vez de "Mandar mensagem para o Fred". Os lotes 1 a 2 não tinham esse estilo de frase, e a nota cega do lote 3 (17%) mostra o tamanho do buraco: tipo e data quase sempre certos, título não. Correção geral: tirar a "moldura" pessoal ("quero lembrar de", "preciso", "tenho que", "me lembra de", "não esquecer de"), tratar "pagar" como pagamento mesmo com palavra de evento e aceitar tarefa sem data com palavra de evento ("marcar dentista"). O fluxo completo (cartão, Editar com "Mandar mensagem às 08:00 amanhã", Confirmar, aviso agendado, Feito) funcionou sem nenhuma chamada de IA (`usage` vazio).
+
+**Lição:** a primeira nota cega de um estilo novo costuma ser baixa. Antes de confiar no extrator por regras, precisamos de frases reais do dono, não só inventadas por mim. Cada frase real digitada no aparelho vira um caso do próximo lote cego.

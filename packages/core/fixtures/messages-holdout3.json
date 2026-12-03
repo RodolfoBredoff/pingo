@@ -1,0 +1,215 @@
+{
+  "defaultNow": "2026-11-07T21:00:00-03:00",
+  "tz": "America/Sao_Paulo",
+  "fixtures": [
+    {
+      "id": "p-quero-lembrar",
+      "input": {
+        "text": "Quero lembrar de mandar mensagem para o Fred"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "noDate": true
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Mandar mensagem para o Fred"
+    },
+    {
+      "id": "p-preciso-pagar",
+      "input": {
+        "text": "Preciso pagar o dentista na sexta"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["payment", "task"],
+            "date": ["2026-11-13"]
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Pagar o dentista"
+    },
+    {
+      "id": "p-tenho-que-ligar",
+      "input": {
+        "text": "Tenho que ligar pro Fred amanhã às 8h"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task", "event"],
+            "date": ["2026-11-08"],
+            "time": "08:00"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Ligar pro Fred"
+    },
+    {
+      "id": "p-me-lembra",
+      "input": {
+        "text": "Me lembra de comprar pão amanhã de manhã"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "date": ["2026-11-08"]
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Comprar pão"
+    },
+    {
+      "id": "p-nao-esquecer",
+      "input": {
+        "text": "Não esquecer de renovar o seguro até dia 20"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task", "deadline"],
+            "date": ["2026-11-20"]
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Renovar o seguro"
+    },
+    {
+      "id": "p-lembrete-simples",
+      "input": {
+        "text": "Lembrete: reunião com a Ana segunda às 10h"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-09"],
+            "time": "10:00"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Reunião com a Ana"
+    },
+    {
+      "id": "p-vou-ao-medico",
+      "input": {
+        "text": "Vou ao médico quinta às 16h"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-12"],
+            "time": "16:00"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Médico"
+    },
+    {
+      "id": "p-quero-marcar",
+      "input": {
+        "text": "Quero marcar dentista para a Bia"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "noDate": true
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Marcar dentista para a Bia"
+    },
+    {
+      "id": "p-me-avisa",
+      "input": {
+        "text": "Me avisa de tomar o remédio hoje às 22h"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task", "event"],
+            "date": ["2026-11-07"],
+            "time": "22:00"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Tomar o remédio"
+    },
+    {
+      "id": "p-gostaria",
+      "input": {
+        "text": "Gostaria de lembrar de levar o notebook amanhã"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "date": ["2026-11-08"]
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Levar o notebook"
+    },
+    {
+      "id": "p-precisa-de-lembrar",
+      "input": {
+        "text": "Preciso lembrar de assinar o contrato até sexta"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task", "authorization", "deadline"],
+            "date": ["2026-11-13"]
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Assinar o contrato"
+    },
+    {
+      "id": "p-fred-almoco",
+      "input": {
+        "text": "Almoço com o Fred no sábado ao meio-dia"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-14"],
+            "time": "12:00"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Almoço com o Fred"
+    }
+  ]
+}

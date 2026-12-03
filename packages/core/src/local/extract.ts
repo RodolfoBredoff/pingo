@@ -25,6 +25,7 @@ const PAST = /\b(foi|aconteceu|ocorreu|tivemos|fizemos|ficou|estava|era)\b/
 const NOT_VERBS = /^(lugar|qualquer|mulher|colher|melhor|dever|poder|haver|cantar|mar|lar|bar)$/
 const PROMO = /\b(promocao|desconto|oferta|liquidacao|compre|corra|cupom|imperdivel)\b/
 const CANCEL = /\b(cancelad[oa]s?|suspens[oa]s?|nao havera|nao tera|nao ha aula|sem aula)\b/
+const PAY_VERB = /\b(pagar|pago|pague|paguem|quitar|quite|depositar|transferir)\b/
 const PAYMENT =
   /\b(pagar|pagamento|boleto|mensalidade|vence|vencimento|pix|taxa|fatura|parcela|r\$)/
 const AUTH = /\b(autorizacao|autorizar|autorizo|assinar|assinada|assinado|assinatura)\b/
@@ -66,6 +67,23 @@ const TRAILING_FILLER =
   /(?:\s+(?:na|no|nas|nos|em|a|o|as|os|de|do|da|dos|das|para|pra|por|com|e|ou|é|e|eh|vence|dia|as|às|ate|até|tem|será|sera|foi|ao|à|ha|há|via|que|se|qualquer)\.?)+$/i
 const LEADING_FILLER =
   /^(?:(?:o|a|os|as|um|uma|tem|terá|tera|haverá|havera|há|ha|vai ter|teremos|é|eh|são|sao|para|pra|de|do|da|que|e|mas|então|entao|porque|pois)\s+)+/i
+
+/**
+ * Moldura de lembrete pessoal que não faz parte do título: "Quero lembrar de mandar mensagem",
+ * "Preciso pagar o dentista", "Me lembra de comprar pão", "Tenho que ligar", "Não esquecer de…".
+ * Depois de tirar a moldura, o que sobra começa pelo verbo (ou pelo assunto).
+ */
+const PERSONAL_FRAME =
+  /^(?:(?:eu\s+)?(?:quero|queria|gostaria de|preciso|precisava|tenho que|tenho de|devo|vou|vamos|nao posso|nao quero)(?:\s+(?:de\s+)?(?:lembrar(?:\s+de)?|me\s+lembrar(?:\s+de)?|nao\s+esquecer(?:\s+de)?))?|(?:me\s+)?(?:lembra|lembre|lembrar|avisa|avise|avisar|anota|anote|anotar)(?:\s+(?:de|pra|para))?|nao\s+(?:esquecer|esqueca|esquecam)(?:\s+de)?|lembrar\s+de|lembrete\s*:?)\s+/i
+
+function stripPersonalFrame(text: string): string {
+  const folded = fold(text)
+  const m = PERSONAL_FRAME.exec(folded)
+  if (!m) return text
+  const rest = text.slice(m[0].length)
+  // "Vou ao médico" não é verbo de tarefa: mantém o assunto ("médico").
+  return rest.replace(/^(?:ao|a|no|na|em)\s+(?=\S)/i, '')
+}
 
 const WEEKDAY_WORDS = /\b(?:domingo|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado)(?:-feira)?\b/gi
 
@@ -332,7 +350,7 @@ export function extractLocally(
         last = draft
         continue
       }
-      if ((hasTask || startsWithInfinitive) && !hasEvent && !hasPayment) {
+      if ((hasTask || startsWithInfinitive) && !hasPayment) {
         const loc = findLocation(original, folded)
         const assignee = findAssignee(original)
         const spans: Span[] = loc ? [loc.span] : []
@@ -367,7 +385,7 @@ export function extractLocally(
     }
 
     let kind: ExtractedItem['kind']
-    if (hasPayment && (asDue || !hasEvent)) kind = 'payment'
+    if (hasPayment && (asDue || !hasEvent || PAY_VERB.test(folded))) kind = 'payment'
     else if (hasAuth && !hasEvent) kind = 'authorization'
     else if (hasEvent && !deadlineMarker) kind = 'event'
     else if (asDue) kind = hasTask ? 'task' : 'deadline'
@@ -443,7 +461,7 @@ function titleFrom(original: string, spans: Span[], folded: string): string {
     }) ??
     segments[0] ??
     body
-  let t = pick.replace(GREETING, '')
+  let t = stripPersonalFrame(pick.replace(GREETING, '').trim())
   // Orações com verbo no meio ("A reunião com o professor é"): fica só o sujeito.
   t = t.replace(/\s+(?:é|eh|vence|será|sera|fica|acontece|ocorre|começa|comeca)\b.*$/i, '')
   const title = tidyTitle(t)

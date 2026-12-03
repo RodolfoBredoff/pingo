@@ -67,9 +67,12 @@ export class LocalFirstExtractor implements Extractor {
     const local = extractLocally(text, input.now, input.tz, { chat: input.hint === 'chat' })
     const result: ExtractResult = { extraction: local, role: 'text', model: LOCAL_MODEL }
 
-    const confident =
-      local.items.length > 0 && local.items.every((i) => i.confidence >= this.minConfidence)
-    if (confident) return result
+    // Item sem data (tarefa avulsa) tem confiança baixa por natureza e não precisa de IA. Só é
+    // incerto o que tem data ou hora mas as regras não firmaram.
+    const unsure = local.items.some(
+      (i) => i.confidence < this.minConfidence && (i.start !== null || i.due !== null),
+    )
+    if (local.items.length > 0 && !unsure) return result
 
     // Sem itens e sem nada que lembre data ou hora: é conversa solta; não vale gastar IA.
     const today = localDate(input.now, input.tz)
