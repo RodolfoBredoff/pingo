@@ -1,0 +1,155 @@
+{
+  "defaultNow": "2026-12-02T22:00:00-03:00",
+  "tz": "America/Sao_Paulo",
+  "fixtures": [
+    {
+      "id": "c-convite-emoji",
+      "input": {
+        "text": "Oi, gente! ❤\nPassando para lembrar que nossa comemoração será neste sábado, 12/12, a partir das 15h!\nA festa começa às 15h, mas podem chegar a partir das 14h30.\n📍 Espaço Jardim\n📌 https://maps.app.goo.gl/abc123?g_st=ic\nVai ser muito legal! Contamos com vocês! 🥰"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-12"],
+            "time": "15:00",
+            "location": "Espaço Jardim"
+          }
+        ],
+        "maxItems": 2
+      },
+      "title": "Comemoração"
+    },
+    {
+      "id": "c-condominio",
+      "input": {
+        "text": "Gente, lembrando que a reunião do condomínio é na terça, 15/12, às 19h30.\n📍 Salão de festas\nPresença importante!"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-15"],
+            "time": "19:30",
+            "location": "Salão de festas"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Reunião do condomínio"
+    },
+    {
+      "id": "c-vacina",
+      "input": {
+        "text": "Atenção! 🚨 Vacinação contra a gripe nesta quinta, 10/12, das 8h às 17h.\n📍 UBS Centro\nLevar a caderneta."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-10"],
+            "time": "08:00",
+            "location": "UBS Centro"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Vacinação contra a gripe"
+    },
+    {
+      "id": "c-aluguel",
+      "input": {
+        "text": "Bom dia! ☀️ Só passando para avisar que o pagamento do aluguel vence dia 05/12. Pix: 123."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["payment"],
+            "date": ["2026-12-05"]
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Pagamento do aluguel"
+    },
+    {
+      "id": "c-aniversario",
+      "input": {
+        "text": "Pessoal, meu aniversário é dia 20/12! 🎂 Quem quiser comemorar comigo é só chegar às 19h no bar do Zé."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-20"],
+            "time": "19:00",
+            "location": "bar do Zé"
+          }
+        ],
+        "maxItems": 2
+      },
+      "title": "Aniversário"
+    },
+    {
+      "id": "c-familia",
+      "input": {
+        "text": "Nosso encontro de família será no domingo 06/12 ao meio-dia na casa da vovó 🥰"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-06"],
+            "time": "12:00",
+            "location": "casa da vovó"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Encontro de família"
+    },
+    {
+      "id": "c-lembrete-prova",
+      "input": {
+        "text": "Boa noite, pais! Venho lembrar que a prova de matemática será na quarta, 09/12, às 7h30. Mandem o material completo."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-09"],
+            "time": "07:30"
+          }
+        ],
+        "maxItems": 2
+      },
+      "title": "Prova de matemática"
+    },
+    {
+      "id": "c-cultural",
+      "input": {
+        "text": "Pessoal, hoje a missa das 19h será no salão paroquial. Obrigada! 🙏"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-02"],
+            "time": "19:00",
+            "location": "salão paroquial"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Missa"
+    }
+  ]
+}

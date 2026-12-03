@@ -45,7 +45,7 @@ const EVENT_NOUN =
 const CHANGE =
   /\b(passou para|mudou para|foi para|agora (?:e|sera|fica)|adiad[oa]|alterad[oa]|remarcad[oa]|transferid[oa])\b/
 const PLACE_NOUN =
-  'sala|av|avenida|rua|alameda|travessa|rodovia|estrada|escola|colegio|buffet|clinica|teatro|posto|laboratorio|casa|ginasio|quadra|igreja|hospital|consultorio|auditorio|biblioteca|parque|clube|restaurante|shopping|zoologico|museu|praca|centro|salao|escritorio|loja|mercado|estadio|cinema|academia|piscina|universidade|faculdade|predio|apartamento|pizzaria|padaria|sitio|chacara|fazenda|aeroporto|rodoviaria|secretaria|diretoria|refeitorio|patio|cantina|unidade|ubs|upa|cartorio|banco|forum|sede|quiosque|barracao|campo|pista'
+  'sala|bar|boteco|lanchonete|sorveteria|av|avenida|rua|alameda|travessa|rodovia|estrada|escola|colegio|buffet|clinica|teatro|posto|laboratorio|casa|ginasio|quadra|igreja|hospital|consultorio|auditorio|biblioteca|parque|clube|restaurante|shopping|zoologico|museu|praca|centro|salao|escritorio|loja|mercado|estadio|cinema|academia|piscina|universidade|faculdade|predio|apartamento|pizzaria|padaria|sitio|chacara|fazenda|aeroporto|rodoviaria|secretaria|diretoria|refeitorio|patio|cantina|unidade|ubs|upa|cartorio|banco|forum|sede|quiosque|barracao|campo|pista'
 
 const GREETING =
   /^(?:oi|ola|bom dia|boa tarde|boa noite|pessoal|gente|familias|familia|atencao|aviso|lembrete|lembrando(?: que)?|convite|importante|recado|comunicado|prezados?|galera|queridos?)\b[\s,!:.-]*/i
@@ -69,9 +69,9 @@ function cutSpans(text: string, spans: Span[]): string {
 }
 
 const TRAILING_FILLER =
-  /(?:\s+(?:na|no|nas|nos|em|a|o|as|os|de|do|da|dos|das|para|pra|por|com|e|ou|é|e|eh|vence|dia|as|às|ate|até|tem|será|sera|foi|ao|à|ha|há|via|que|se|qualquer)\.?)+$/i
+  /(?:\s+(?:na|no|nas|nos|em|a|o|as|os|de|do|da|dos|das|para|pra|por|com|e|ou|é|e|eh|vence|dia|as|às|ate|até|tem|será|sera|foi|ao|à|ha|há|via|que|se|qualquer|nesta|neste|nessa|nesse|esta|este|essa|esse|mesmo|mesma|tambem)\.?)+$/i
 const LEADING_FILLER =
-  /^(?:(?:o|a|os|as|um|uma|tem|terá|tera|haverá|havera|há|ha|vai ter|teremos|é|eh|são|sao|para|pra|de|do|da|que|e|mas|então|entao|porque|pois)\s+)+/i
+  /^(?:(?:meu|minha|meus|minhas|nosso|nossa|nossos|nossas|seu|sua|o|a|os|as|um|uma|tem|terá|tera|haverá|havera|há|ha|vai ter|teremos|é|eh|são|sao|para|pra|de|do|da|que|e|mas|então|entao|porque|pois)\s+)+/i
 
 /**
  * Moldura de lembrete pessoal que não faz parte do título: "Quero lembrar de mandar mensagem",
@@ -90,11 +90,16 @@ function stripPersonalFrame(text: string): string {
   return rest.replace(/^(?:ao|a|no|na|em)\s+(?=\S)/i, '')
 }
 
+/** Abertura de aviso que não faz parte do título: "Passando para lembrar que…", "Lembrando que…". */
+const LEAD_IN =
+  /^(?:s[oó]\s+)?(?:(?:passando|passei|venho|vim|estou passando|so passando)\s+(?:aqui\s+)?(?:para|pra)?\s*(?:te\s+|lhes\s+|os\s+)?(?:lembrar|avisar|informar|comunicar|dizer)(?:\s+(?:que|de|sobre))?|lembrando(?:\s+(?:que|de|a todos))?|gostaria de (?:lembrar|avisar)(?:\s+que)?|queria (?:lembrar|avisar)(?:\s+que)?|aviso(?:\s+importante)?\s*:?|lembrete\s*:?)\s*[,:!.-]*\s*/i
+
 const WEEKDAY_WORDS = /\b(?:domingo|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado)(?:-feira)?\b/gi
 
 function tidyTitle(raw: string): string {
   let t = raw
     .replaceAll('\u0001', ' ')
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200d]/gu, ' ')
     .replace(/\([^)]*\)/g, ' ')
     .replace(/\bvia\s+pix\b/gi, ' ')
     .replace(/\s+/g, ' ')
@@ -175,7 +180,11 @@ interface Sentence {
   sender: string | null
   /** Itens de uma lista sob um cabeçalho ("Lista para o churrasco:"). */
   list?: string[]
+  /** Linha de local ("📍 Espaço Jardim", "Local: …"): vale para o item anterior. */
+  locationLine?: string
 }
+
+const LOCATION_LINE = /^\s*(?:📍|🏠|🗺️?|(?:local|endere[çc]o|onde|lugar)\s*[:\-–])\s*(.{3,120})$/iu
 
 /** Cabeçalhos que anunciam uma lista de coisas a fazer, comprar ou levar. */
 const LIST_HEADER =
@@ -206,7 +215,18 @@ export function splitSentences(input: string, chat: boolean): Sentence[] {
   const lines = input.normalize('NFC').split(/\n+/)
   for (let li = 0; li < lines.length; li++) {
     const rawLine = lines[li]!
-    let line = rawLine.trim()
+    let line = rawLine.replace(/(?:https?:\/\/|www\.)\S+/gi, ' ').trim()
+
+    // "📍 Espaço Jardim": o local do item de cima.
+    const locLine = LOCATION_LINE.exec(line)
+    if (locLine && !/\d{1,2}\/\d{1,2}/.test(locLine[1]!)) {
+      out.push({
+        text: line,
+        sender: null,
+        locationLine: locLine[1]!.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim(),
+      })
+      continue
+    }
 
     // Cabeçalho com ":" seguido de itens curtos = uma lista (e não uma tarefa por linha).
     if (line.endsWith(':') && line.length <= 80 && LIST_HEADER.test(fold(line))) {
@@ -329,12 +349,25 @@ export function extractLocally(
   }
 
   const units = sentences.flatMap((s) =>
-    s.list ? [s] : explode(s.text.normalize('NFC'), today).map((text) => ({ ...s, text })),
+    s.list || s.locationLine
+      ? [s]
+      : explode(s.text.normalize('NFC'), today).map((text) => ({ ...s, text })),
   )
 
   for (const s of units) {
     const original = s.text
     const folded = fold(original)
+
+    // Linha de local: completa o item anterior.
+    if (s.locationLine) {
+      // O local de um convite vale para os itens dele que ainda não têm local.
+      for (const d of drafts) {
+        if (d.seeded || d.item.location) continue
+        d.item.location = s.locationLine
+        d.item.missing = d.item.missing.filter((m) => m !== 'where')
+      }
+      continue
+    }
 
     // Lista: o cabeçalho é o título e os itens vão para o resumo (a frase seguinte pode dar o prazo).
     if (s.list) {
@@ -399,6 +432,22 @@ export function extractLocally(
         last.item.all_day = false
         last.hasTime = true
         last.item.missing = last.item.missing.filter((m) => m !== 'when')
+        // "…chegar às 19h no bar do Zé": a mesma frase pode trazer também o local.
+        const here = findLocation(original, folded)
+        if (here && !last.item.location && !last.seeded) {
+          last.item.location = here.text
+          last.item.missing = last.item.missing.filter((m) => m !== 'where')
+        }
+        continue
+      }
+    }
+
+    // --- Frase só com o local ("A festa será no Buffet Alegria"): completa o item anterior.
+    if (!date && !time && last?.open && !last.seeded && !last.item.location && !change) {
+      const here = findLocation(original, folded)
+      if (here && !TASK_VERB.test(folded)) {
+        last.item.location = here.text
+        last.item.missing = last.item.missing.filter((m) => m !== 'where')
         continue
       }
     }
@@ -566,7 +615,15 @@ function titleFrom(original: string, spans: Span[], folded: string): string {
     }) ??
     segments[0] ??
     body
-  let t = stripPersonalFrame(pick.replace(GREETING, '').trim())
+  let t = stripPersonalFrame(
+    pick
+      .replace(/[\p{Extended_Pictographic}\uFE0F\u200d]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(GREETING, '')
+      .replace(LEAD_IN, '')
+      .trim(),
+  )
   // Orações com verbo no meio ("A reunião com o professor é"): fica só o sujeito.
   t = t.replace(/\s+(?:é|eh|vence|será|sera|fica|acontece|ocorre|começa|comeca)\b.*$/i, '')
   const title = tidyTitle(t)
