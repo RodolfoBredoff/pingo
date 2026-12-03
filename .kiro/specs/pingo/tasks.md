@@ -11,43 +11,44 @@ Regras de ouro desta etapa: **provar o risco antes de construir** (Fase 6) e **c
 | Fase | Estado em 02/12/2026 |
 |---|---|
 | 6 (protótipos Android) | 6.0, 6.1 e 6.4 feitos; 6.3 decidido (plano B) e falta 15 min parado, Feito/Adiar e bateria da Xiaomi; faltam 6.2 (foto, PDF, áudio e início a frio), 6.5, 6.6, 6.7, 6.8. **Precisam do celular** |
-| 17 (lembrete manual e compartilhar) | Código pronto, verificado e compilado para Android (17.1, 17.2, 17.4, 17.5). Falta ver no aparelho (17.6, 17.7), colher o formato real do WhatsApp (17.3) e registrar (17.8). **Precisam do celular** |
+| 17 (lembrete manual e compartilhar) | Código pronto e instalado no Samsung (17.1, 17.2, 17.4, 17.5, 17.9). Colar do WhatsApp verificado no aparelho. Falta testar o "+" e o Exportar conversa (17.6, 17.7), fechar o formato real (17.3) e registrar (17.8) |
 | 18 (finanças, modo pessoal) | **Nada começado.** Próximo passo: 18.0 (e-mail à Pluggy, você) e 18.1 (comandos do protótipo F1, eu). Precisa das suas credenciais do Meu Pluggy digitadas por você |
 | 19 (regras primeiro, IA opcional) | 19.1 a 19.5 feitos e verificados sem custo. Faltam 19.6 a 19.10 (OCR de imagem, texto de PDF, voz para texto, IA no aparelho, conferência no celular) |
 | 7 a 16 | Não iniciadas como fases (parte do que elas pedem já existe, por causa dos protótipos) |
 
 ## Onde paramos (começa aqui)
 
-**Estado em 27/11/2026, à noite.** Caminho decidido: **app nativo (Tauri) no Android**; o PWA (Fase 6B) não foi testado e fica guardado. O app roda num Redmi Note 11 (Android 13, MIUI) ligado por cabo, commit `68ecf42` no GitHub.
+**Estado em 02/12/2026, à noite (último commit: ver `git log`).** App nativo (Tauri) no Android, **sem chave e sem custo** para usar e testar: o Pingo entende texto por regras no aparelho e a IA é opcional e vem desligada (Fase 19).
 
-**Funciona e foi verificado no aparelho**
-- App abre, onboarding, conversa, SQLite, fontes; barra de status e de gestos respeitadas (insets no `MainActivity`).
-- Chave do OpenRouter no Keystore (plugin `tauri-plugin-pingo`). Entrega no aparelho de teste pelo cabo, só em build de depuração: `.env.local` → `adb shell run-as br.com.pingo.app` gravando `files/dev_seed_openrouter_key` (o app lê, guarda no cofre e apaga o arquivo). Nunca imprimir a chave.
-- Compartilhar **texto** com o app aberto: virou cartões (reunião + "Levar autorização assinada") com lembretes.
-- **Lembretes no sistema (6.3, decidido: plano B):** `Reminders.kt` no plugin próprio. Passou: notificação com o app fechado e tela travada, e **depois de reiniciar o celular**. Antes do primeiro desbloqueio nada dispara (limite do Android). Botões Feito/Adiar ainda não existem na notificação.
-- Resumo de **custo médio por tipo de IA** em Ajustes → Gastos com IA (tabela `usage`, coluna `role`). Primeiro número: texto ≈ US$ 0,000194 por chamada (`gpt-oss-120b`, ~1.400 tokens de entrada, ~900 de saída; 2 chamadas).
+**Aparelhos**
+- **Samsung Galaxy S24 (SM-S921B, Android 17), serial `RXCXA03XK2M`: aparelho principal agora.** `adb -s RXCXA03XK2M install -r --user 0 <apk>` funciona direto, sem tocar no instalador. Tem WhatsApp e WhatsApp Business. O Redmi Note 11 (Xiaomi, serial `8ca7d570`) ficou de reserva: lá o `adb install` é bloqueado, usa-se `adb push` + instalador.
+- O Samsung tem um segundo usuário (user 150, Pasta Segura): sempre usar `--user 0`.
 
-**Resultado dos testes da noite de 27/11 (detalhes e números em `medicoes.md`; dados brutos locais em `.collected/2026-11-27/`, fora do Git)**
-- O dono anexou **uma imagem e um PDF pelo clipe do app** e digitou três textos. Tudo gerou cartões; sem queda nem ANR.
-- **Compartilhar pelo menu do sistema continua sem teste** (nenhum `[share]` nem intent `SEND` no log). Foto, PDF e áudio pelo Compartilhar, e o app fechado, seguem pendentes (6.2). Áudio não foi testado por nenhum caminho.
-- **Custo:** texto ≈ US$ 0,0001, imagem ≈ US$ 0,00017, **PDF longo = US$ 0,0036 (70 mil tokens, ~34× o texto)** e só rendeu três cartões de confiança 0,1 a 0,2. Precisa de limite de páginas, aviso antes de enviar PDF grande e uma checagem "isto é um recado?" (Fase 8). Uma amostra por tipo: ainda não dá para fixar o limite do plano gratuito.
-- O captador de log (`adb logcat` filtrado) foi encerrado; o aparelho guarda tudo no banco (`usage`, `chat_log`, `items`). Se o celular reiniciar, o buffer de log some, mas o banco não.
+**Funciona e foi verificado no Samsung**
+- Texto sem chave vira cartão; Editar ("Mandar mensagem às 08:00 amanhã"), Confirmar (aviso agendado) e Feito. Uso de IA: zero.
+- Compartilhar item (menu do sistema) chamado. **"Colar do WhatsApp"** leu a área de transferência e gerou cartões.
+- Regras tratam: lembrete pessoal ("quero lembrar de…"), listas sob cabeçalho, convites com emoji, linha 📍 e links, abertura de aviso ("passando para lembrar que…"), mudança de horário, várias datas na mesma frase.
+- Conversa copiada ou exportada: cada mensagem vale no seu dia; o que já passou não vira item (`local/chat.ts`).
+
+**Achado importante:** o WhatsApp **não tem "Compartilhar" para mensagens de texto** (só Copiar, Encaminhar e afins). Entradas: **Colar do WhatsApp**, **Exportar conversa → Pingo (.txt, "Sem mídia")** e, para foto, PDF e áudio, o ícone de compartilhar (precisa de OCR e voz, 19.6 e 19.8). Ver design §9.
+
+**Precisão das regras (notas cegas, em `medicoes.md`):** 62%, 87,5%, 17%, 33% e 12,5% nos cinco lotes novos. Os lotes que vêm de **texto real do dono** (lotes 3 a 5) são os que mais revelam falhas. Cada texto real colado no aparelho vira caso do próximo lote cego.
 
 **Para amanhã, nesta ordem**
-1. Com o celular ligado e o app aberto: testar o **Compartilhar do sistema** (galeria → foto; Arquivos → PDF pequeno de 1 a 2 páginas; Gravador → áudio) e o **início a frio** (fechar o Pingo pelos recentes e compartilhar um texto). Ler `adb logcat -d | grep "\[share\]"` e o banco.
-2. Decidir o tratamento de **PDF grande** (limite de páginas, aviso, checagem prévia) e registrar no `design.md`.
-3. Terminar o 6.3 (15 min parado, Feito/Adiar na notificação, economia de bateria da Xiaomi), depois 6.5 (microfone), 6.6 (OGG/Opus do WhatsApp via arquivo enviado por Telegram/e-mail) e 6.7 (Auto Backup).
-4. Corrigir os dois defeitos visuais da Agenda e seguir para o 6.8 (registrar no `design.md`) e a Fase 7.
+1. **Meu Pluggy (Fase 18):** o dono já tem a conta. Fazer a **18.0** (e-mail à Pluggy; é do dono) e a **18.1**: criar `pnpm finance:set-secret` (entrada oculta, grava no Keychain; nunca imprime) e `pnpm finance:probe` (lê contas e 3 meses de transações e imprime só estrutura, sem valores, descrições nem ids). O dono digita Client ID, Client Secret e `itemId`s **direto no comando**, nunca no chat. Antes de ele rodar, conferir o Dashboard: aplicação com o conector **MeuPluggy** ativo, banco(s) conectado(s) no Meu Pluggy e o `itemId` copiado de cada conexão. Depois registrar os achados em `design.md` §15.1 e seguir 18.2 a 18.5 (núcleo com dados sintéticos).
+2. Testes pendentes no Samsung (rápidos): **"+" Novo lembrete** (nenhum item manual foi criado ainda), **Exportar conversa (.txt)**, e mais textos reais colados para o próximo lote cego.
+3. Depois: 19.6 (OCR de imagem sem custo), 6.3 (15 min parado, Feito/Adiar, economia de bateria; agora num Samsung), 6.2 (foto, PDF, áudio pelo Compartilhar), 6.5, 6.6, 6.7, 6.8.
 
-**Procedimento para mover um lembrete de teste:** `force-stop`; copiar o banco (3 arquivos); `sqlite3 ... update reminders set remind_at='<UTC>' ...; pragma wal_checkpoint(TRUNCATE);`; apagar `-wal`/`-shm` no aparelho; devolver `pingo.db` com `run-as ... sh -c 'cat > pingo.db'`; abrir o app (ele sincroniza); conferir `adb shell dumpsys alarm | grep -A2 "Alarm{.*br.com.pingo.app}"` e `shared_prefs/pingo_reminders.xml`. Instalar APK, `force-stop` e reinício apagam alarmes; o `sync` do app e o receptor de boot refazem.
+**Como retomar (comandos que funcionam)**
+- Conferir o aparelho: `adb devices -l` (o Samsung precisa estar `device`, não `unauthorized`).
+- Compilar e instalar: `cd apps/pingo && zsh -c 'source ~/.zshrc; pnpm tauri android build --debug --apk --target aarch64 --ci'` (cerca de 2 min com cache); depois `adb -s RXCXA03XK2M install -r --user 0 apps/pingo/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk` e `adb -s RXCXA03XK2M shell am start --user 0 -n br.com.pingo.app/.MainActivity`.
+- Ler o que o app fez (sem pedir ao dono para descrever): `adb -s RXCXA03XK2M shell am force-stop br.com.pingo.app`; copiar `pingo.db`, `pingo.db-wal` e `pingo.db-shm` com `adb -s RXCXA03XK2M exec-out "run-as br.com.pingo.app cat <arquivo>"` para `/tmp/sam`; `sqlite3 pingo.db "pragma wal_checkpoint(TRUNCATE)"`; consultar `items`, `messages`, `usage`, `chat_log`. Logs: `adb -s RXCXA03XK2M logcat -d -v time | grep -E "Tauri/Console|\[lembretes\]|readClipboard|shareText"`. Ao mostrar mensagens do WhatsApp, trocar letras por `a` (`sed -E 's/[[:alpha:]]/a/g'`) quando só a estrutura importa.
+- Verificações (todas sem custo): `pnpm --filter @pingo/core phase3`, `phase4`, `phase17`, `phase19`; `local:eval` com `""`, `--holdout`, `--holdout2`, `--holdout3`, `--holdout4`, `--holdout5`; `pnpm typecheck`, `pnpm lint`, `pnpm exec prettier --check .`.
+- Chave de IA: **não injetar** no aparelho. A IA fica desligada por padrão (Ajustes → "Usar IA quando precisar").
 
-**Instalar um APK novo (Xiaomi sem SIM):** `cd apps/pingo && pnpm tauri android build --debug --apk --target aarch64 --ci` (com `source ~/.zshrc`); `adb push .../app-universal-debug.apk /sdcard/Download/pingo-debug.apk`; `adb shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/pingo-debug.apk`; a pessoa toca em Instalar e Abrir. `adb install` e `adb shell input` são bloqueados.
+**Defeitos conhecidos:** onboarding ainda pede o número do WhatsApp (tarefa 7.7); o título do dia na Agenda e o ✕ cortado foram corrigidos no código, falta conferir no aparelho; título de lembrete pessoal com "evento" como tipo quando tem hora (aceitável).
 
-**Falta na Fase 6:** 6.2 (foto, PDF, áudio do WhatsApp, início a frio; áudio do WhatsApp real exige o WhatsApp de outro aparelho: mandar o `.opus` por Telegram/e-mail para este celular), 6.3 (15 min parado, Feito/Adiar, economia de bateria da Xiaomi), 6.5 (microfone), 6.6 (OGG/Opus), 6.7 (Auto Backup). Depois, 6.8 (registrar no `design.md`) e a Fase 7.
-
-**Defeitos visuais anotados:** na Agenda o botão ✕ do cartão fica cortado na borda direita; o título do dia sai como "Quinta-Feira, 3 De Dezembro" com faixa escura.
-
-**Pergunta em aberto (27/11): como escalar sem chave de IA por pessoa.** Opções: (1) servidor de IA próprio (Apêndice A do `design.md`); (2) "Entrar com OpenRouter" (OAuth PKCE, cada pessoa paga o seu; falta testar a volta para o app por link próprio no Android); (3) IA no aparelho para as partes simples (OCR, voz, regras de data; modelo de linguagem local só em aparelhos recentes). Recomendação: combinar os três, medindo antes o custo por extração no piloto. Nada decidido.
+**Pergunta aberta (27/11): como escalar sem chave de IA por pessoa.** Parcialmente respondida pela Fase 19 (regras primeiro). Falta decidir a IA do que as regras não resolvem: servidor próprio (Apêndice A), "Entrar com OpenRouter" ou IA no aparelho (19.9).
 
 ## Fase 0: Fundações (concluída)
 - [x] 0.1 Instalar pnpm; criar monorepo (`apps/pingo`, `apps/relay`, `packages/core`, `packages/shared`) com TypeScript, ESLint e Prettier
