@@ -25,7 +25,7 @@ if (!clientId || !clientSecret || itemIds.length === 0) {
 
 const client = new PluggyClient({ clientId, clientSecret }, (url, init) => fetch(url, init))
 
-const count = <T extends string | number | boolean | null | undefined>(xs: T[]) => {
+const count = (xs: unknown[]) => {
   const m = new Map<string, number>()
   for (const x of xs) m.set(String(x ?? '∅'), (m.get(String(x ?? '∅')) ?? 0) + 1)
   return Object.fromEntries([...m.entries()].sort((a, b) => b[1] - a[1]))
@@ -122,6 +122,27 @@ try {
       const cats = count(txs.map((t) => t.category))
       const statuses = count(txs.map((t) => t.status))
       const dateShapes = count(txs.map((t) => shape(t.date)))
+      // Cruzamentos que decidem a normalização (só contagens e nomes de categoria/tipo).
+      const catXType = count(txs.map((t) => `${t.category ?? '∅'} | ${t.type ?? '∅'}`))
+      const opType = count(txs.map((t) => t['operationType']))
+      const opInfo = count(txs.map((t) => t['operationTypeAdditionalInfo']))
+      const isObj = (v: unknown): v is Record<string, unknown> =>
+        typeof v === 'object' && v !== null && !Array.isArray(v)
+      const nonNull = (k: string) => txs.filter((t) => t[k] !== null && t[k] !== undefined)
+      const keysOf = (k: string) =>
+        count(nonNull(k).flatMap((t) => (isObj(t[k]) ? Object.keys(t[k] as object) : [])))
+      const merchants = nonNull('merchant').length
+      const payments = nonNull('paymentData').length
+      const cardMeta = nonNull('creditCardMetadata').length
+      const differentCurrency = txs.filter(
+        (t) =>
+          typeof t['amountInAccountCurrency'] === 'number' &&
+          typeof t.amount === 'number' &&
+          t['amountInAccountCurrency'] !== t.amount,
+      ).length
+      // Hora dentro de `date`: se for sempre 00:00 UTC, o dia vale como está (sem converter fuso).
+      const timeOfDay = count(txs.map((t) => String(t.date ?? '').slice(11, 24)))
+      const statusXType = count(txs.map((t) => `${t.status ?? '∅'} | ${t.type ?? '∅'}`))
       const interesting = Object.keys(cats).filter((c) =>
         /transfer|credit card|invoice|fatura|cart[aã]o|payment|pagamento/i.test(c),
       )
@@ -137,6 +158,19 @@ try {
       console.log(`     ids repetidos: ${dup}`)
       console.log(`     campos presentes: ${JSON.stringify(fields)}`)
       console.log(`     categorias (${Object.keys(cats).length}): ${JSON.stringify(cats)}`)
+      console.log(`     categoria × type: ${JSON.stringify(catXType)}`)
+      console.log(`     status × type: ${JSON.stringify(statusXType)}`)
+      console.log(`     hora dentro de date: ${JSON.stringify(timeOfDay)}`)
+      console.log(`     operationType: ${JSON.stringify(opType)}`)
+      console.log(`     operationTypeAdditionalInfo: ${JSON.stringify(opInfo)}`)
+      console.log(`     com merchant: ${merchants}; campos: ${JSON.stringify(keysOf('merchant'))}`)
+      console.log(
+        `     com paymentData: ${payments}; campos: ${JSON.stringify(keysOf('paymentData'))}`,
+      )
+      console.log(
+        `     com creditCardMetadata: ${cardMeta}; campos: ${JSON.stringify(keysOf('creditCardMetadata'))}`,
+      )
+      console.log(`     valor diferente da moeda da conta: ${differentCurrency}`)
       if (interesting.length)
         console.log(`     categorias que parecem fatura/transferência: ${interesting.join(' | ')}`)
       txReports.push({
@@ -152,6 +186,18 @@ try {
         campos: fields,
         categorias: cats,
         categoriasFaturaOuTransferencia: interesting,
+        categoriaPorType: catXType,
+        statusPorType: statusXType,
+        horaDentroDeDate: timeOfDay,
+        operationType: opType,
+        operationTypeAdditionalInfo: opInfo,
+        comMerchant: merchants,
+        camposMerchant: keysOf('merchant'),
+        comPaymentData: payments,
+        camposPaymentData: keysOf('paymentData'),
+        comCreditCardMetadata: cardMeta,
+        camposCreditCardMetadata: keysOf('creditCardMetadata'),
+        valorDiferenteDaMoedaDaConta: differentCurrency,
       })
     }
     conn.transacoes = txReports
