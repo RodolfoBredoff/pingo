@@ -69,6 +69,8 @@ interface AppState {
   /** Iniciar com o computador (null = ainda não consultado ou indisponível). */
   autostart: boolean | null
   hasKey: boolean | null
+  /** O dono permitiu usar IA (padrão: desligada). Sem isso, só regras locais, de graça. */
+  aiEnabled: boolean
   theme: ThemeMode
   reduceMotion: boolean
   toast: Toast | null
@@ -99,6 +101,7 @@ export const useApp = create<AppState>(() => ({
   contacts: [],
   autostart: null,
   hasKey: null,
+  aiEnabled: false,
   theme: 'auto',
   reduceMotion: false,
   toast: null,

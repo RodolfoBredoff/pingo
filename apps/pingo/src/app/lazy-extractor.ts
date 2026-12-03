@@ -37,14 +37,21 @@ export class LazyExtractor implements Extractor {
     private readonly onRun?: (r: RunInfo) => void,
   ) {}
 
-  private async get(): Promise<Extractor> {
+  /** A IA, ou null se não há chave. Nunca lança: quem decide o que fazer sem IA é o chamador. */
+  async available(): Promise<Extractor | null> {
     const key = await secrets.get('openrouter_api_key')
-    if (!key) throw new MissingKeyError()
+    if (!key) return null
     if (this.cached?.key !== key) {
       const { extractor } = createAiExtractor({ apiKey: key, db: this.db, clock: this.clock })
       this.cached = { key, extractor }
     }
     return this.cached.extractor
+  }
+
+  private async get(): Promise<Extractor> {
+    const ai = await this.available()
+    if (!ai) throw new MissingKeyError()
+    return ai
   }
 
   async extract(input: ExtractInput): Promise<ExtractResult> {

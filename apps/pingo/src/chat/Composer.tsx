@@ -35,7 +35,6 @@ const fmt = (ms: number) => {
 export function Composer() {
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
-  const hasKey = useApp((s) => s.hasKey)
   const typing = useApp((s) => s.typing)
   const area = useRef<HTMLTextAreaElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -197,12 +196,7 @@ export function Composer() {
                 ref={area}
                 value={text}
                 rows={1}
-                disabled={hasKey === false}
-                placeholder={
-                  hasKey === false
-                    ? 'Falta a chave do OpenRouter (Ajustes)'
-                    : 'Cole ou escreva o recado…'
-                }
+                placeholder="Cole ou escreva o recado…"
                 aria-label="Mensagem para o Pingo"
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
@@ -218,7 +212,7 @@ export function Composer() {
                   <motion.button
                     key="send"
                     aria-label="Enviar"
-                    disabled={typing || hasKey === false}
+                    disabled={typing}
                     onClick={() => void submit()}
                     initial={{ scale: 0, rotate: -40 }}
                     animate={{ scale: 1, rotate: 0 }}
@@ -233,7 +227,6 @@ export function Composer() {
                   <motion.button
                     key="mic"
                     aria-label="Gravar áudio"
-                    disabled={hasKey === false}
                     onClick={() => void startRecording()}
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}

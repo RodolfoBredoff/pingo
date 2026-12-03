@@ -39,6 +39,7 @@ import {
   resetTestData,
   saveCaps,
   saveKey,
+  setAiEnabled,
   setAutostart,
   setReduceMotion,
   setThemeMode,
@@ -61,6 +62,7 @@ const ROLE_LABEL: Record<string, string> = {
 
 export function SettingsView() {
   const hasKey = useApp((s) => s.hasKey)
+  const aiEnabled = useApp((s) => s.aiEnabled)
   const spend = useApp((s) => s.spend)
   const theme = useApp((s) => s.theme)
   const reduce = useApp((s) => s.reduceMotion)
@@ -97,7 +99,29 @@ export function SettingsView() {
         <p className="mt-1 font-serif text-[14px] italic text-ink/60">tudo fica neste aparelho</p>
       </div>
 
-      <Section title="Chave do OpenRouter" hint="Guardada no cofre do sistema, nunca em arquivo.">
+      <Section
+        title="Inteligência artificial"
+        hint="Opcional. Desligada, o Pingo entende texto simples por regras, neste aparelho, sem enviar nada e sem custo."
+      >
+        <label className="flex cursor-pointer items-center justify-between gap-3">
+          <span>
+            <span className="block text-sm font-semibold">Usar IA quando precisar</span>
+            <span className="block text-xs text-ink/55">
+              {aiEnabled
+                ? hasKey
+                  ? 'Ligada. Só é chamada quando as regras não bastam ou para imagem, PDF e áudio. Pode gastar créditos do OpenRouter.'
+                  : 'Ligada, mas falta a chave abaixo. Sem chave, nada é enviado.'
+                : 'Desligada. Imagem, PDF e áudio ficam indisponíveis; texto, agenda e lembretes funcionam normalmente.'}
+            </span>
+          </span>
+          <Toggle on={aiEnabled} onChange={(v) => void setAiEnabled(v)} />
+        </label>
+      </Section>
+
+      <Section
+        title="Chave do OpenRouter (opcional)"
+        hint="Só é usada se a IA estiver ligada. Guardada no cofre do sistema, nunca em arquivo."
+      >
         <div className="flex items-center gap-2 rounded-2xl border border-line bg-surface-2/60 px-3">
           <input
             type={show ? 'text' : 'password'}

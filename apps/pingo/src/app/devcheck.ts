@@ -175,7 +175,11 @@ export async function runSelfTest() {
       !!img && img.body.type === 'attachment' && !!img.body.thumb,
       'imagem anexada com miniatura',
     )
-    await out(nCards() === c0 + 1, `imagem gerou ${nCards() - c0} cartão(ões)`)
+    // IA desligada (padrão): imagem não vira cartão; o Pingo explica em vez de falhar (R10.11).
+    await out(
+      nCards() === c0 && !getApp().aiEnabled,
+      `imagem sem IA não gera cartão (cartões novos: ${nCards() - c0})`,
+    )
     const a0 = getApp().entries.length
     await sendFile(tone())
     const aud = getApp().entries.find(

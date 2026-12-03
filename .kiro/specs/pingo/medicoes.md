@@ -40,3 +40,17 @@ O Pingo aparece como destino de Compartilhar para `text/plain`, `image/jpeg`, `a
 
 - Pingo fora da lista de exceções do Doze (esperado; o alarme usa `setAndAllowWhileIdle`). MIUI V816. Sem "economia de bateria" global ligada.
 - Alarmes sobreviveram a reinício (teste 6.3) e entregam em poucos minutos do horário.
+
+## Extrator por regras, sem IA (02/12/2026)
+
+Nota em casos de texto, sem rede e sem custo (`pnpm --filter @pingo/core local:eval`). **Só a primeira execução cega de cada lote mede o desempenho real**; depois disso as regras foram ajustadas olhando as falhas.
+
+| Lote | Casos | Primeira execução (cega) | Depois dos ajustes |
+|---|---|---|---|
+| Conjunto original (`messages.json`, texto) | 35 | 29 de 35 (83%), já com as regras escritas olhando esses casos | 35 de 35 |
+| `messages-holdout.json` (inéditos) | 24 | **15 de 24 (62%)** | 24 de 24 (contaminado) |
+| `messages-holdout2.json` (inéditos, informais) | 24 | **21 de 24 (87,5%)** | 24 de 24 (contaminado) |
+
+**Leitura honesta:** o número que vale é o de casos nunca vistos, entre 62% e 87%. Os lotes servem para achar falhas, não para provar 100%. Para medir de novo, escrever um terceiro lote **antes** de olhar o resultado. Erros típicos da primeira rodada: "14 horas", várias datas numa frase, "até" como prazo, endereço com "Av.", evento só com hora, mensagem remarcada, felicitações e frases no passado.
+
+Comparação com IA (mesmo conjunto, só os 7 casos de conversa): `gemini-2.5-flash-lite` 7/7, `gpt-oss-120b` 6/7, custo US$ 0,0019. Texto simples custa cerca de US$ 0,0001 por chamada com IA; por regras, zero.

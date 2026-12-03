@@ -260,6 +260,19 @@ O código existe e está testado, mas **nada está implantado**: a pilha `PingoR
 - [ ] 18.13 Verificação: `pnpm --filter @pingo/core phase18` (analytics e recomendações com fixtures, payload da IA), typecheck, lint, Prettier, `cargo check`; no aparelho: números conferidos à mão contra o app do banco, `adb logcat` sem valores nem descrições, captura de tela bloqueada, backup sem o banco financeiro
 - [ ] 18.14 (Depois) alertas por notificação ("gasto passou da média"), biometria para abrir a aba, exportação financeira explícita, metas de economia
 
+## Fase 19: Regras primeiro, IA opcional (R10.11; feita em 02/12/2026)
+**Motivo:** o dono não quer chave nem custo para usar e testar. Texto simples agora é entendido por regras, no aparelho.
+- [x] 19.1 `local/datetime.ts`: leitor de datas e horas em português (e o básico em inglês)
+- [x] 19.2 `local/extract.ts`: frases, tipo (evento, prazo, pagamento, autorização, tarefa), título, local, responsável, preparativos viram resumo, mudança de horário, várias datas na mesma frase, conversa com remetentes
+- [x] 19.3 `local/extractor.ts`: `LocalFirstExtractor` (regras primeiro; IA só se ligada, com chave e dentro dos tetos), ajustes e perguntas por regras
+- [x] 19.4 App: IA desligada por padrão, interruptor em Ajustes, selo "sem custo", texto e imagem não exigem chave; consentimento v2
+- [x] 19.5 Verificação sem custo: `pnpm --filter @pingo/core local:eval` (35 casos), `--holdout` (24), `--holdout2` (24) e `phase19` (regras, orquestrador sem IA, `usage` vazio); autoteste do desktop com IA desligada (gasto: US$ 0,00)
+- [ ] 19.6 Imagem sem custo por uso: OCR no aparelho (ML Kit, plugin Kotlin) e o texto passa pelas regras
+- [ ] 19.7 PDF: extrair a camada de texto no aparelho (PDF com texto; escaneado cai no OCR) e passar pelas regras; avisar antes de processar PDF grande
+- [ ] 19.8 Áudio: voz para texto do sistema (ver se há modelo offline em português no aparelho) e passar pelas regras
+- [ ] 19.9 Decidir sobre IA no aparelho (Gemini Nano ou Gemma) para o que as regras não resolvem, medindo com o mesmo conjunto de referência
+- [ ] 19.10 Conferir no celular: texto sem chave, aviso de imagem sem IA, interruptor, selo do cabeçalho (o APK ainda não foi instalado)
+
 ## O que preciso de você, por fase
 | Quando | O quê |
 |---|---|

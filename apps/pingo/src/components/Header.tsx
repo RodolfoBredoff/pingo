@@ -1,11 +1,11 @@
-import { Bug, Plus, Warning } from '@phosphor-icons/react'
+import { Bug, Plus, Sparkle } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { goTab, setApp, useApp } from '../app/store'
 import { spring } from '../lib/motion'
 import { PingoMark } from './PingoMark'
 
 export function Header() {
-  const hasKey = useApp((s) => s.hasKey)
+  const aiOn = useApp((s) => s.aiEnabled && s.hasKey === true)
   const typing = useApp((s) => s.typing)
   const devOpen = useApp((s) => s.devOpen)
 
@@ -33,21 +33,23 @@ export function Header() {
       >
         <Plus weight="bold" className="size-5" />
       </button>
-      {hasKey === false && (
-        <button
-          onClick={() => goTab('settings')}
-          className="flex items-center gap-1.5 rounded-full bg-sun/35 px-3 py-1.5 text-xs font-semibold"
-        >
-          <Warning weight="fill" className="size-4 text-primary" />
-          falta a chave
-        </button>
-      )}
-      {hasKey && (
-        <span className="flex items-center gap-1.5 rounded-full bg-mint/20 px-3 py-1.5 text-xs font-semibold">
+      <button
+        onClick={() => goTab('settings')}
+        aria-label={
+          aiOn ? 'IA ligada. Abrir ajustes.' : 'Sem IA: só regras, sem custo. Abrir ajustes.'
+        }
+        className={
+          'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ' +
+          (aiOn ? 'bg-sun/35' : 'bg-mint/20')
+        }
+      >
+        {aiOn ? (
+          <Sparkle weight="fill" className="size-4 text-primary" />
+        ) : (
           <span className="size-2 rounded-full bg-mint" />
-          pronto
-        </span>
-      )}
+        )}
+        {aiOn ? 'IA ligada' : 'sem custo'}
+      </button>
 
       {import.meta.env.DEV && (
         <button

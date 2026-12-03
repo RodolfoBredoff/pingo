@@ -6,6 +6,7 @@ import type {
   OutgoingMessage,
 } from '@pingo/shared'
 import { ExtractionFailedError, MediaTooLargeError, type Extractor } from '../ai/extractor'
+import { AiUnavailableError } from '../local/extractor'
 import type { Route } from '../ai/extraction-schema'
 import { MAX_MEDIA_BYTES, type MediaInput } from '../ai/content'
 import { assertOutgoingValid, type Channel, type Unsubscribe } from '../channel'
@@ -247,7 +248,9 @@ export class Orchestrator {
     }
 
     try {
-      await assertWithinBudget(db, this.clock(), this.d.owner.tz, this.d.budget)
+      if (!this.d.extractor.selfBudgeted) {
+        await assertWithinBudget(db, this.clock(), this.d.owner.tz, this.d.budget)
+      }
     } catch (e) {
       if (e instanceof BudgetExceededError) {
         await this.say(
@@ -311,6 +314,13 @@ export class Orchestrator {
     } catch (e) {
       if (e instanceof MediaTooLargeError) {
         await this.say('Esse arquivo passa do limite de 10 MB. Pode mandar uma versão menor?')
+        return
+      }
+      if (e instanceof AiUnavailableError) {
+        await this.say(
+          'Para ler imagem, PDF ou áudio eu preciso da IA, que está desligada, sem chave ou no teto de gasto. Por enquanto, cole o texto aqui (ou use o botão + para criar o lembrete na mão). 🙂',
+        )
+        await this.setState('idle', {})
         return
       }
       if (e instanceof ExtractionFailedError) {
@@ -1092,6 +1102,12 @@ export class Orchestrator {
         tz: this.d.owner.tz,
       })
     } catch (e) {
+      if (e instanceof AiUnavailableError) {
+        await this.say(
+          'Não entendi esse ajuste sem a IA. Tente algo como "muda para 14h", "dia 15/11", "no Teatro Municipal" ou "é para o Renato".',
+        )
+        return // continua em "editing"
+      }
       if (e instanceof ExtractionFailedError) {
         await this.say(
           'Não consegui aplicar essa mudança. Tente descrever de outro jeito, ou diga "cancelar".',

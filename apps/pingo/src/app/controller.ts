@@ -18,7 +18,6 @@ import {
   RelayChannel,
   RelayError,
   parseBackup,
-  parseCommand,
   removeContact,
   serializeBackup,
   createLogger,
@@ -33,6 +32,8 @@ import {
   type Channel,
   type Notifier,
   type PingoDb,
+  LocalFirstExtractor,
+  isWithinBudget,
   type ManualItemInput,
   type ManualItemResult,
   type UsageByRole,
@@ -61,7 +62,7 @@ import { makeThumb, toWav } from '../lib/audio'
 import { LazyExtractor } from './lazy-extractor'
 import { isAndroid, reconcileOsReminders } from './os-reminders'
 import { startShareIntake } from './share-intake'
-import { getApp, goTab, setApp, showToast, type ThemeMode } from './store'
+import { getApp, setApp, showToast, type ThemeMode } from './store'
 
 const log = createLogger({ scope: 'app' })
 const MAX_FILE = 10 * 1024 * 1024
@@ -134,7 +135,10 @@ export function initApp(): Promise<void> {
       applyTheme(theme)
       applyReduceMotion(reduce)
 
-      setApp({ hasKey: !!(await secrets.get('openrouter_api_key')) })
+      setApp({
+        hasKey: !!(await secrets.get('openrouter_api_key')),
+        aiEnabled: (await getSetting('ai_enabled')) === '1',
+      })
 
       const owner = await db.select().from(schema.owner).where(eq(schema.owner.id, 1)).get()
       if (!owner) {
@@ -228,7 +232,7 @@ async function startRuntime(name: string, phone: string, tz: string) {
     })
   }
 
-  const extractor = new LazyExtractor(db, now, (r) =>
+  const lazyAi = new LazyExtractor(db, now, (r) =>
     setApp({
       lastRun: {
         at: now().toISOString(),
@@ -238,6 +242,12 @@ async function startRuntime(name: string, phone: string, tz: string) {
       },
     }),
   )
+  // Regras primeiro (R10.11): texto simples é entendido no aparelho, de graça e sem chave. A IA só
+  // entra se o dono ligou, há chave e cabe nos tetos, e apenas quando as regras não bastam.
+  const extractor = new LocalFirstExtractor({
+    ai: async () => (getApp().aiEnabled ? lazyAi.available() : null),
+    canUseAi: () => isWithinBudget(db, now(), tz, config.limits),
+  })
   const orchestrator = new Orchestrator({
     db,
     channel: active,
@@ -287,7 +297,7 @@ async function startRuntime(name: string, phone: string, tz: string) {
 
   // Compartilhar (Android): o que chegar pelo menu do sistema segue o mesmo caminho do chat.
   startShareIntake({
-    ready: () => getApp().phase === 'ready' && getApp().hasKey === true,
+    ready: () => getApp().phase === 'ready',
     onText: (t) => sendText(t),
     onFile: (f, caption) => sendFile(f, caption),
     notify: (t, tone) => showToast(t, tone),
@@ -458,21 +468,21 @@ async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
-/** Sem chave não há IA: leva a pessoa para Ajustes em vez de falhar em silêncio. */
-function ensureKey(): boolean {
-  if (getApp().hasKey) return true
-  showToast('Falta a chave do OpenRouter. Configure em Ajustes.', 'warn')
-  goTab('settings')
-  return false
+/** Liga ou desliga o uso de IA (padrão: desligada). Desligada, o Pingo só usa regras, sem custo. */
+export async function setAiEnabled(on: boolean) {
+  await setSetting('ai_enabled', on ? '1' : '0')
+  setApp({ aiEnabled: on })
+  showToast(
+    on ? 'IA ligada: só será usada quando as regras não bastarem.' : 'IA desligada. Sem custo.',
+  )
 }
 
+/** Texto vai direto: regras entendem de graça, e a IA só entra se estiver ligada. */
 export const sendText = async (text: string) => {
-  // Comandos exatos ("hoje", "feito dentista"…) funcionam sem chave e sem gastar IA.
-  if (parseCommand(text) || ensureKey()) await run(() => rt!.channel.userText(text))
+  await run(() => rt!.channel.userText(text))
 }
 
 export async function sendFile(file: File, caption?: string) {
-  if (!ensureKey()) return
   if (file.size > MAX_FILE) {
     showToast('Esse arquivo passa de 10 MB.', 'warn')
     return
@@ -504,7 +514,6 @@ export async function sendFile(file: File, caption?: string) {
 }
 
 export async function sendRecording(blob: Blob, durationMs: number) {
-  if (!ensureKey()) return
   try {
     const data = await toWav(blob)
     if (data.length > MAX_FILE) {

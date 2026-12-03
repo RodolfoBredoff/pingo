@@ -56,6 +56,11 @@ export interface RouteResult {
 }
 
 export interface Extractor {
+  /**
+   * O extrator confere o teto de gasto por conta própria, só quando vai usar IA paga. O
+   * orquestrador então não barra a mensagem antes: texto que as regras entendem é de graça.
+   */
+  readonly selfBudgeted?: boolean
   extract(input: ExtractInput): Promise<ExtractResult>
   patch(input: PatchInput): Promise<PatchResult>
   /** Pergunta sobre a agenda ou recado comum? */

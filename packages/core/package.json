@@ -16,6 +16,8 @@
     "phase3": "tsx scripts/phase3.ts",
     "phase4": "tsx scripts/phase4.ts",
     "phase17": "tsx scripts/phase17.ts",
+    "phase19": "tsx scripts/phase19.ts",
+    "local:eval": "tsx scripts/local-eval.ts",
     "e2e": "tsx --env-file=../../.env.local scripts/e2e.ts",
     "models:suggest": "tsx scripts/models-suggest.ts"
   },

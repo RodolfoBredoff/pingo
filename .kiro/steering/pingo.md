@@ -14,6 +14,8 @@ Specs em `.kiro/specs/pingo/` (requirements, design, tasks, go-live). Consulte a
 - Design: seguir os tokens e o movimento do design.md §10; respeitar `prefers-reduced-motion`.
 
 ## IA
+- **Regras primeiro (R10.11, Fase 19):** texto simples é entendido por regras no aparelho, sem rede, sem chave e sem custo (`packages/core/src/local`). A IA é **opcional e vem desligada**; só entra se o dono ligar em Ajustes, houver chave e couber nos tetos, e apenas quando as regras não bastam ou para imagem, PDF e áudio. Testes e verificações **nunca gastam IA**: `local:eval`, `phase19` e o autoteste rodam com a IA desligada.
+- **Medir sem viés:** ao ajustar as regras, avaliar em casos que ainda não foram vistos (`--holdout2`) e registrar a nota da primeira execução cega em `medicoes.md`.
 - Somente via OpenRouter, por funções (`text`, `vision`, `pdf`, `audio`) em `packages/core/config/models.json`. Sem IDs de modelo no código. Preferir o mais barato que passe no conjunto de referência.
 - Nunca usar modelos `:batch`, `:free` ou aliases `~...-latest` como padrão.
 - Manter `provider.data_collection: "deny"`. Se faltar provedor, avisar o usuário em vez de relaxar.

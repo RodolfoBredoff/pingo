@@ -108,6 +108,31 @@ Notas:
 | **Piloto** | Você e as pessoas convidadas | O app chama o OpenRouter direto com uma **chave própria da pessoa**, criada por você com **teto de gasto** (o OpenRouter limita crédito por chave) e entregue em particular. Fica no cofre do aparelho. Se alguém abusar ou sair, você revoga só aquela chave. Nada novo na AWS |
 | **Público** | Qualquer pessoa | O app chama o **servidor de IA** do Pingo (Apêndice A) com um token do dispositivo. O servidor tem a chave, aplica cotas e restringe modelos. Como o cliente da IA já aceita `baseUrl`, o núcleo quase não muda |
 
+## 3A. Regras primeiro, IA opcional (R10.11)
+
+**Por quê:** o dono não quer criar chave nem gastar para usar e testar. A maior parte dos recados é texto curto com data, hora e uma pista clara do tipo; isso se resolve por regras.
+
+```mermaid
+flowchart TD
+  IN["Texto recebido"] --> CLEAN["Limpeza de conversa do WhatsApp<br/>(manual/whatsapp-clean)"]
+  CLEAN --> RULES["Regras locais<br/>(local/extract)"]
+  RULES -->|"confiança ≥ 0,6"| OUT["Cartão 'Entendi assim'"]
+  RULES -->|"incerto, com data ou hora"| AI{"IA ligada, com chave<br/>e dentro dos tetos?"}
+  AI -->|"sim"| OR["OpenRouter"] --> OUT
+  AI -->|"não"| OUT
+  MEDIA["Imagem, PDF, áudio"] --> AI2{"IA disponível?"}
+  AI2 -->|"sim"| OR
+  AI2 -->|"não"| MSG["'Preciso da IA, cole o texto<br/>ou use o botão +'"]
+```
+- **Módulos (`packages/core/src/local/`):** `datetime.ts` (datas e horas em português: `12/11`, `dia 20 de novembro`, `terça (10/11)`, `amanhã`, `próxima sexta`, `às 19h30`, `8 da noite`, `meio-dia`, `das 9h às 12h`, `6pm`), `extract.ts` (frases, classificação, título, local, responsável, continuações como "passou para as 19h") e `extractor.ts` (`LocalFirstExtractor`, ajustes e perguntas por regras).
+- **Contrato:** `LocalFirstExtractor` implementa o mesmo `Extractor` da IA. Declara `selfBudgeted`: o orquestrador não barra a mensagem pelo teto de gasto, porque regras são de graça; o extrator só consulta a IA se `canUseAi` (tetos) permitir.
+- **Quando a IA é consultada:** texto com data ou hora que as regras não entenderam bem (confiança abaixo de 0,6) ou sem item; nunca para conversa solta curta sem data nem hora. Se a IA falhar e as regras tiverem algum item, vale o das regras.
+- **Ajustes (`patchLocally`):** hora, dia, dia e hora, local novo, "sem local", responsável, "sem hora" (dia inteiro), título. O que não reconhece orienta com exemplos.
+- **Perguntas (`routeLocally`):** "o que tenho sexta?", "quando é o dentista?", "essa semana".
+- **Limites conhecidos:** frases longas e muito ambíguas, ironia, datas por extenso sem número ("daqui a duas semanas"), vários compromissos misturados com condições. Nesses casos o cartão sai com confiança baixa e o dono corrige ou confirma (R3).
+- **Interruptor:** Ajustes → "Usar IA quando precisar" (`settings.ai_enabled`, padrão `0`). O selo no cabeçalho mostra "sem custo" ou "IA ligada".
+- **Imagem, PDF e áudio** continuam dependendo de IA. Alternativas sem custo por uso, ainda não feitas: OCR no aparelho (ML Kit), voz para texto do sistema e extração de texto de PDF; o texto resultante passaria pelas mesmas regras. Ver tasks 19.6 a 19.8.
+
 ## 4. Modelo de dados (SQLite local)
 
 ```

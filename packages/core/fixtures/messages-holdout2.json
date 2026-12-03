@@ -1,0 +1,367 @@
+{
+  "defaultNow": "2026-11-07T21:00:00-03:00",
+  "tz": "America/Sao_Paulo",
+  "fixtures": [
+    {
+      "id": "n-pediatra",
+      "input": {
+        "text": "Gente, a pediatra marcou a Bia pra qui 12/11 as 16:30, no consultório da Dra. Helena"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-12"],
+            "time": "16:30"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-vencimento",
+      "input": {
+        "text": "Boleto do condominio vence 05/12. R$ 612,90"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["payment", "deadline"],
+            "date": ["2026-12-05"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-amanha-cedo",
+      "input": {
+        "text": "amanha tem simulado 7h na escola, nao atrasem!"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-08"],
+            "time": "07:00"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-hoje-meia-noite",
+      "input": {
+        "text": "Pagar o IPVA hoje, vence meia-noite"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["payment", "task", "deadline"],
+            "date": ["2026-11-07"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-sexta-sem-hora",
+      "input": {
+        "text": "Churrasco da turma sexta na casa do Marcos"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-13"],
+            "location": "Marcos"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-trazer-sem-data",
+      "input": {
+        "text": "Quem puder trazer refrigerante e copos descartaveis, obrigado!"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "noDate": true
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-duas-linhas",
+      "input": {
+        "text": "Atencao pais:\nReuniao de pais 19/11 as 18h30\nLevar caderneta de vacinacao"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-19"],
+            "time": "18:30"
+          }
+        ],
+        "maxItems": 2
+      }
+    },
+    {
+      "id": "n-renovar-cnh",
+      "input": {
+        "text": "Renovar a CNH ate dia 30/11"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task", "deadline"],
+            "date": ["2026-11-30"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-ano-curto",
+      "input": {
+        "text": "Matricula ate 15/01/27 na secretaria"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["deadline", "task"],
+            "date": ["2027-01-15"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-viagem",
+      "input": {
+        "text": "Voo para Recife dia 22 de dezembro às 6h45, aeroporto de Guarulhos."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-22"],
+            "time": "06:45"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-dia-ordinal",
+      "input": {
+        "text": "Entrega do trabalho dia 1º de dezembro"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["deadline", "task"],
+            "date": ["2026-12-01"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-segunda-feira-e-hora",
+      "input": {
+        "text": "Planejamento semanal segunda-feira 08:30"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-09"],
+            "time": "08:30"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-risos",
+      "input": {
+        "text": "kkkkk eita, esse domingo foi demais"
+      },
+      "expect": {
+        "actionable": false
+      }
+    },
+    {
+      "id": "n-pergunta",
+      "input": {
+        "text": "Alguem sabe que horas é a reuniao?"
+      },
+      "expect": {
+        "actionable": false
+      }
+    },
+    {
+      "id": "n-lembrete-agua",
+      "input": {
+        "text": "Lembrete: beber agua"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "noDate": true
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-festa-junina-dia",
+      "input": {
+        "text": "Festa junina da escola dia 27/06 as 14h"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2027-06-27"],
+            "time": "14:00"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-ensaio-semana",
+      "input": {
+        "text": "Ensaio do coral toda terça às 19h"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-10"],
+            "time": "19:00"
+          }
+        ],
+        "maxItems": 2
+      }
+    },
+    {
+      "id": "n-reuniao-online",
+      "input": {
+        "text": "Reunião online com a coordenação quarta (11/11) 17h, link no grupo."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-11"],
+            "time": "17:00"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-vacinacao-cachorro",
+      "input": {
+        "text": "Vacina da Mel (cachorra) dia 14/11, veterinário abre às 9h"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-14"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-pagar-fatura-cartao",
+      "input": {
+        "text": "Fatura do cartão fecha dia 8 e vence dia 15"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["payment", "deadline"],
+            "date": ["2026-11-15"]
+          }
+        ],
+        "maxItems": 2
+      }
+    },
+    {
+      "id": "n-aula-extra",
+      "input": {
+        "text": "Aula extra de reforço sábado 14/11 das 8h às 10h30 na sala 2"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-14"],
+            "time": "08:00",
+            "endTime": "10:30",
+            "location": "sala 2"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "n-sem-contexto",
+      "input": {
+        "text": "12/11"
+      },
+      "expect": {
+        "actionable": false
+      }
+    },
+    {
+      "id": "n-aniversario-dia",
+      "input": {
+        "text": "Parabéns ao Pedro que faz aniversário hoje! 🎉"
+      },
+      "expect": {
+        "actionable": false
+      }
+    },
+    {
+      "id": "n-data-passada",
+      "input": {
+        "text": "A reunião foi dia 03/11 e ficou tudo certo."
+      },
+      "expect": {
+        "actionable": false
+      }
+    }
+  ]
+}

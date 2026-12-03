@@ -96,6 +96,22 @@ export async function readBudgetLimits(db: PingoDb, defaults: BudgetLimits): Pro
   }
 }
 
+/** Cabe mais uma chamada de IA nos tetos de hoje e do mês? (não lança) */
+export async function isWithinBudget(
+  db: PingoDb,
+  now: Date,
+  tz: string,
+  defaults: BudgetLimits,
+): Promise<boolean> {
+  try {
+    await assertWithinBudget(db, now, tz, defaults)
+    return true
+  } catch (e) {
+    if (e instanceof BudgetExceededError) return false
+    throw e
+  }
+}
+
 /** Lança BudgetExceededError se o gasto do dia ou do mês já passou do teto. */
 export async function assertWithinBudget(
   db: PingoDb,

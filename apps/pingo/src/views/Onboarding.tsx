@@ -167,10 +167,11 @@ export function Onboarding({ mode = 'new' }: { mode?: 'new' | 'reconsent' }) {
                   Agenda, contatos e conversa ficam num banco guardado só aqui. Nenhum site, nenhuma
                   conta.
                 </Point>
-                <Point Icon={Sparkle} title="A IA lê o que você me manda">
-                  Para entender um recado, envio o texto, a imagem, o PDF ou o áudio ao OpenRouter,
-                  só para provedores que não guardam nem treinam com seus dados. Nada vira
-                  compromisso sem você confirmar.
+                <Point Icon={Sparkle} title="Entendo seus recados aqui, sem enviar nada">
+                  Texto simples eu leio por regras, neste aparelho. A IA é opcional e vem desligada:
+                  se você ligar, o que eu não entender (e imagem, PDF e áudio) vai ao OpenRouter, só
+                  para provedores que não guardam nem treinam com seus dados. Nada vira compromisso
+                  sem você confirmar.
                 </Point>
                 <Point Icon={Cloud} title="Na nuvem, só o necessário e por pouco tempo">
                   Quando você ligar o WhatsApp, uma caixa de correio temporária guarda as mensagens

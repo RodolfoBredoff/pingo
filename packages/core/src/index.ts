@@ -9,6 +9,15 @@ export * from './domain/reminders'
 export * from './manual/create'
 export * from './manual/share-text'
 export * from './manual/whatsapp-clean'
+export { extractLocally, splitSentences, type LocalOptions } from './local/extract'
+export {
+  AiUnavailableError,
+  LOCAL_MODEL,
+  LocalFirstExtractor,
+  patchLocally,
+  routeLocally,
+  type LocalFirstOptions,
+} from './local/extractor'
 export * from './domain/items'
 export * from './conversation/orchestrator'
 export * from './channels/memory-channel'

@@ -21,7 +21,7 @@ import {
  */
 
 /** Versão do texto de consentimento. Mudou o texto? Suba o número e todos reaceitam. */
-export const CONSENT_VERSION = '1'
+export const CONSENT_VERSION = '2'
 export const CONSENT_SETTING = 'consent_version'
 
 export const BACKUP_FORMAT = 'pingo-backup'

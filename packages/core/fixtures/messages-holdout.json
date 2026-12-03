@@ -1,0 +1,413 @@
+{
+  "defaultNow": "2026-11-07T21:00:00-03:00",
+  "tz": "America/Sao_Paulo",
+  "fixtures": [
+    {
+      "id": "h-dentista",
+      "input": {
+        "text": "Consulta no dentista quinta-feira às 15h45 na Clínica Dental, Av. Brasil 500."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-12"],
+            "time": "15:45",
+            "location": "Clínica Dental"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-conta-luz",
+      "input": {
+        "text": "A conta de luz vence dia 15. Valor R$ 213,40."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["payment", "deadline"],
+            "date": ["2026-11-15"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-reuniao-cliente",
+      "input": {
+        "text": "Reunião com o cliente Acme amanhã às 10h por videochamada."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-08"],
+            "time": "10:00"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-proxima-segunda",
+      "input": {
+        "text": "Pessoal, a reunião geral será na próxima segunda às 9h."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-09"],
+            "time": "09:00"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-14-horas",
+      "input": {
+        "text": "Médico dia 18/11 às 14 horas."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-18"],
+            "time": "14:00"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-ano-completo",
+      "input": {
+        "text": "Prova final dia 03/12/2026 às 8h."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-03"],
+            "time": "08:00"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-devolver-livro",
+      "input": {
+        "text": "Devolver o livro da biblioteca até sexta."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task", "deadline"],
+            "date": ["2026-11-13"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-ligar-banco",
+      "input": {
+        "text": "Ligar para o banco amanhã."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "date": ["2026-11-08"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-dois-eventos",
+      "input": {
+        "text": "Sábado tem jogo do campeonato às 16h no ginásio municipal e domingo tem churrasco às 12h."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-14"],
+            "time": "16:00"
+          },
+          {
+            "kind": ["event"],
+            "date": ["2026-11-08"],
+            "time": "12:00"
+          }
+        ],
+        "maxItems": 3
+      },
+      "note": "duas datas na mesma frase"
+    },
+    {
+      "id": "h-agradecimento",
+      "input": {
+        "text": "Obrigado pela atenção, tenha um ótimo dia!"
+      },
+      "expect": {
+        "actionable": false
+      }
+    },
+    {
+      "id": "h-festa-prato",
+      "input": {
+        "text": "Festa de encerramento sexta (13/11) a partir das 18h, trazer um prato de salgado."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-13"],
+            "time": "18:00"
+          }
+        ],
+        "maxItems": 2
+      }
+    },
+    {
+      "id": "h-rematricula",
+      "input": {
+        "text": "Rematrícula até o dia 20/11. Apresentar comprovante de residência."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["deadline", "task"],
+            "date": ["2026-11-20"]
+          }
+        ],
+        "maxItems": 2
+      }
+    },
+    {
+      "id": "h-ingles-amanha",
+      "input": {
+        "text": "Dentist appointment tomorrow at 9am."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-08"],
+            "time": "09:00"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-fatura",
+      "input": {
+        "text": "Pagamento da fatura do cartão em 10/12."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["payment", "deadline"],
+            "date": ["2026-12-10"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-entrevista",
+      "input": {
+        "text": "Entrevista de emprego na terça, 10/11, às 14h30, na Av. Paulista 1000, 5º andar."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-10"],
+            "time": "14:30",
+            "location": "Paulista"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-cronograma",
+      "input": {
+        "text": "Boa tarde! Segue o cronograma: dia 12/11 prova de português, dia 13/11 prova de matemática, dia 16/11 prova de ciências."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-12"]
+          },
+          {
+            "kind": ["event"],
+            "date": ["2026-11-13"]
+          },
+          {
+            "kind": ["event"],
+            "date": ["2026-11-16"]
+          }
+        ],
+        "maxItems": 4
+      },
+      "note": "três datas na mesma frase"
+    },
+    {
+      "id": "h-condominio",
+      "input": {
+        "text": "Reunião de condomínio dia 25 às 19h30 no salão de festas."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-25"],
+            "time": "19:30",
+            "location": "salão"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-nao-esqueca",
+      "input": {
+        "text": "Não esqueça de assinar o termo de autorização do passeio até quarta-feira."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["authorization", "task", "deadline"],
+            "date": ["2026-11-11"]
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-remarcada",
+      "input": {
+        "text": "A reunião de quinta foi remarcada para sexta às 15h."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-13"],
+            "time": "15:00"
+          }
+        ],
+        "maxItems": 1
+      },
+      "note": "dois dias da semana: vale o novo"
+    },
+    {
+      "id": "h-sabado-manha",
+      "input": {
+        "text": "Vamos nos encontrar no sábado de manhã, lá pelas 9h."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-14"],
+            "time": "09:00"
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-so-hora",
+      "input": {
+        "text": "Reunião às 18h."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "noDate": true
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-lista-compras",
+      "input": {
+        "text": "Comprar: arroz, feijão, leite e pão."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "noDate": true
+          }
+        ],
+        "maxItems": 1
+      }
+    },
+    {
+      "id": "h-prof-marta",
+      "input": {
+        "text": "[07/11/2026 18:10:12] Prof. Marta: Lembrando que a feira de ciências é dia 20/11 às 9h no pátio. Quem ainda não entregou o projeto tem até quarta (11/11)."
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-11-20"],
+            "time": "09:00"
+          },
+          {
+            "kind": ["deadline", "task"],
+            "date": ["2026-11-11"]
+          }
+        ],
+        "maxItems": 3
+      }
+    },
+    {
+      "id": "h-aviso-escola-fechada",
+      "input": {
+        "text": "Pessoal, não haverá aula na sexta, 13/11. Aproveitem o descanso!"
+      },
+      "expect": {
+        "actionable": false
+      },
+      "note": "aviso sem ação do dono"
+    }
+  ]
+}

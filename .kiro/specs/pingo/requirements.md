@@ -111,7 +111,7 @@ Referência: vídeo "Muralito" (Hellena Aguiar, nov/2026). Mantemos o fluxo rece
 - R9.5 O app não pede acesso geral a arquivos: usa só o acesso temporário que o próprio compartilhamento concede.
 
 ### R10. IA via OpenRouter, barata e configurável
-- R10.1 Todas as chamadas de IA passam pelo OpenRouter.
+- R10.1 Todas as chamadas de IA (quando a IA está ligada) passam pelo OpenRouter.
 - R10.2 Modelos são escolhidos por função (texto, imagem, PDF, áudio) em arquivo de configuração, com lista de alternativas em ordem de preferência.
 - R10.3 Padrão: os modelos mais baratos que cumprem o requisito, validados pelo conjunto de mensagens de referência antes de adotar.
 - R10.4 Cada chamada registra modelo, tokens e custo; há teto diário e mensal configurável.
@@ -120,6 +120,9 @@ Referência: vídeo "Muralito" (Hellena Aguiar, nov/2026). Mantemos o fluxo rece
 - R10.7 O provedor de IA é uma interface com URL base configurável (também usada para apontar ao servidor de IA do Pingo ou a um modelo local).
 - R10.8 **Modo piloto:** cada pessoa usa uma chave própria do OpenRouter, criada com teto de gasto e entregue em particular, guardada no cofre do aparelho.
 - R10.9 **Modo público:** o app chama o servidor de IA com um token de dispositivo; o servidor aplica cotas, restringe modelos e parâmetros e repassa ao OpenRouter.
+
+- R10.11 **Regras primeiro, IA opcional.** O Pingo entende texto simples (convites, avisos, prazos, pagamentos, tarefas), ajustes ("muda para 14h") e perguntas à agenda **por regras no aparelho**, sem rede, sem chave e sem custo. A IA vem **desligada** e só é usada se o dono ligar, houver chave e couber nos tetos de gasto (R10.4); e apenas quando as regras não têm certeza ou para imagem, PDF e áudio. Sem IA, imagem, PDF e áudio recebem resposta clara pedindo o texto ou o botão "+" (R14.1). Testes e verificações de desenvolvimento nunca gastam IA.
+- R10.12 O texto de consentimento informa que a IA é opcional e o que sai do aparelho quando ela é ligada (R7.2: a versão do consentimento sobe a 2).
 
 ### R11. Qualidade e operação
 - R11.1 Falhas de IA, de rede ou fechamento do app nunca perdem o conteúdo do dono: a entrada é gravada como pendente antes de qualquer processamento e reprocessada depois, com aviso amigável.
