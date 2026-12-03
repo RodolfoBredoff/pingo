@@ -13,6 +13,7 @@ import { addDays } from '../domain/reminders'
 import { localDate } from '../time'
 import { findDates, findTimes, fold } from './datetime'
 import { extractChatByDay } from './chat'
+import { expandNicknames } from './invite'
 import { extractLocally } from './extract'
 
 /**
@@ -207,6 +208,15 @@ export function patchLocally(
   )
   if (title?.[1]) {
     patch.title = title[1].trim().slice(0, 80)
+    changed = true
+  }
+
+  // Frase curta sem data, hora, local nem pedido ao responsável ("Aniversário do Fred"): quem aperta
+  // "Editar" e escreve só isso quer trocar o título.
+  const words = text.trim().split(/\s+/)
+  if (!changed && words.length <= 4 && text.trim().length <= 60 && !/\d/.test(text)) {
+    const t = expandNicknames(text.trim().replace(/[.!?]+$/, ''))
+    patch.title = t.charAt(0).toUpperCase() + t.slice(1)
     changed = true
   }
 

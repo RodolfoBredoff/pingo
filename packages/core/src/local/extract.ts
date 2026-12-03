@@ -2,6 +2,7 @@ import type { Extraction, ExtractedItem } from '../ai/extraction-schema'
 import { addDays } from '../domain/reminders'
 import { localDate } from '../time'
 import { findDates, findTimes, findWeekdayAbbr, fold, type DateHit, type TimeHit } from './datetime'
+import { expandNicknames, parseInvite } from './invite'
 
 /**
  * Extração por regras, em português do Brasil: sem rede, sem chave, sem custo.
@@ -229,13 +230,20 @@ export function splitSentences(input: string, chat: boolean): Sentence[] {
     }
 
     // Cabeçalho com ":" seguido de itens curtos = uma lista (e não uma tarefa por linha).
-    if (line.endsWith(':') && line.length <= 80 && LIST_HEADER.test(fold(line))) {
+    const strongHeader = /^(lista|material|materiais|compras|pendencias|checklist|tarefas)\b/.test(
+      fold(line),
+    )
+    if (
+      line.length <= 80 &&
+      ((line.endsWith(':') && LIST_HEADER.test(fold(line))) ||
+        (strongHeader && !/[.!?]$/.test(line)))
+    ) {
       const items: string[] = []
       let j = li + 1
       while (j < lines.length && looksLikeListItem(lines[j]!)) items.push(lines[j++]!.trim())
       const verbs = items.filter(startsWithInfinitive).length
       if (items.length >= 2 && verbs / items.length < 0.6) {
-        out.push({ text: line.slice(0, -1).trim(), sender: null, list: items })
+        out.push({ text: line.replace(/:$/, '').trim(), sender: null, list: items })
         li = j - 1
         continue
       }
@@ -324,6 +332,13 @@ export function extractLocally(
   opts: LocalOptions = {},
 ): Extraction {
   const today = localDate(now, tz)
+
+  // Convite em linhas (uma informação por linha): vira um item só.
+  if (!opts.chat && !opts.seed) {
+    const invite = parseInvite(rawText.normalize('NFC').split(/\n+/), today)
+    if (invite) return { actionable: true, transcript: null, items: [invite.item] }
+  }
+
   const sentences = splitSentences(rawText, !!opts.chat)
   const drafts: Draft[] = []
   let last = null as Draft | null

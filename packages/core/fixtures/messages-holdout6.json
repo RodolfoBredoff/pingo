@@ -1,0 +1,115 @@
+{
+  "defaultNow": "2026-12-03T11:30:00-03:00",
+  "tz": "America/Sao_Paulo",
+  "fixtures": [
+    {
+      "id": "b-niver-linhas",
+      "input": {
+        "text": "Festa da Júlia\nVenha comemorar com a gente!\nSábado, dia 12 de dezembro\n15:00 hs\nBuffet Alegria\nRua das Palmeiras, 200 Centro - Belo Horizonte/MG"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-12"],
+            "time": "15:00",
+            "location": "Buffet Alegria"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Festa da Júlia"
+    },
+    {
+      "id": "b-formatura",
+      "input": {
+        "text": "Formatura do Pedro\nQuinta-feira, 17/12\n19h30\nTeatro Municipal\nAv. Brasil, 1500"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-17"],
+            "time": "19:30",
+            "location": "Teatro Municipal"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Formatura do Pedro"
+    },
+    {
+      "id": "b-cha",
+      "input": {
+        "text": "Chá de bebê da Ana\nSerá um prazer receber você!\nDomingo, 13 de dezembro\n14:00\nSalão de Festas do Edifício Aurora\nRua das Flores, 10"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-13"],
+            "time": "14:00",
+            "location": "Edifício Aurora"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Chá de bebê da Ana"
+    },
+    {
+      "id": "b-reuniao-linhas",
+      "input": {
+        "text": "Reunião de pais\nSala 4\nTerça-feira, 15/12\n18h30"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-15"],
+            "time": "18:30"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Reunião de pais"
+    },
+    {
+      "id": "b-sem-hora",
+      "input": {
+        "text": "Dia da família na escola\nVenha participar!\nSábado, 19 de dezembro\nPátio da escola"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["event"],
+            "date": ["2026-12-19"],
+            "location": "Pátio"
+          }
+        ],
+        "maxItems": 1
+      },
+      "title": "Dia da família na escola"
+    },
+    {
+      "id": "b-lista-nao-convite",
+      "input": {
+        "text": "Lista de materiais\ncaderno\nlápis\nborracha\ncola"
+      },
+      "expect": {
+        "actionable": true,
+        "items": [
+          {
+            "kind": ["task"],
+            "noDate": true
+          }
+        ],
+        "maxItems": 1
+      }
+    }
+  ]
+}

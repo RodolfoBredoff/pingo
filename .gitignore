@@ -42,3 +42,7 @@ apps/pwa-lab/.lab/
 
 # coletas locais de teste (logs e dados do aparelho; nunca versionar)
 .collected/
+
+# bancos copiados de aparelhos (dados pessoais): nunca versionar
+*.db-wal
+*.db-shm
