@@ -2,7 +2,7 @@ import type { Extraction, ExtractedItem } from '../ai/extraction-schema'
 import { addDays } from '../domain/reminders'
 import { localDate } from '../time'
 import { findDates, findTimes, findWeekdayAbbr, fold, type DateHit, type TimeHit } from './datetime'
-import { expandNicknames, parseInvite } from './invite'
+import { parseInvite } from './invite'
 
 /**
  * Extração por regras, em português do Brasil: sem rede, sem chave, sem custo.
