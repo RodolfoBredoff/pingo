@@ -10,6 +10,7 @@ export * from './manual/create'
 export * from './manual/share-text'
 export * from './manual/whatsapp-clean'
 export { extractLocally, splitSentences, type LocalOptions } from './local/extract'
+export { extractChatByDay, type ChatLine, type ChatOptions } from './local/chat'
 export {
   AiUnavailableError,
   LOCAL_MODEL,

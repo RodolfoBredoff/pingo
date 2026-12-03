@@ -12,6 +12,7 @@ import { ExtractionFailedError } from '../ai/extractor'
 import { addDays } from '../domain/reminders'
 import { localDate } from '../time'
 import { findDates, findTimes, fold } from './datetime'
+import { extractChatByDay } from './chat'
 import { extractLocally } from './extract'
 
 /**
@@ -64,7 +65,11 @@ export class LocalFirstExtractor implements Extractor {
     }
 
     const text = input.text ?? ''
-    const local = extractLocally(text, input.now, input.tz, { chat: input.hint === 'chat' })
+    // Conversa com data em cada mensagem: "amanhã" vale para o dia em que foi escrita.
+    const timed = input.hint === 'chat' && input.chatMessages?.some((m) => m.at)
+    const local = timed
+      ? extractChatByDay(input.chatMessages!, input.now, input.tz)
+      : extractLocally(text, input.now, input.tz, { chat: input.hint === 'chat' })
     const result: ExtractResult = { extraction: local, role: 'text', model: LOCAL_MODEL }
 
     // Item sem data (tarefa avulsa) tem confiança baixa por natureza e não precisa de IA. Só é

@@ -293,7 +293,7 @@ export class Orchestrator {
 
     // Conversa do WhatsApp compartilhada: separa carimbos, nomes e ruído antes de gastar IA (R14.5).
     // O original continua guardado em `messages` ("Ver original").
-    const chat = msg.text && !msg.media ? cleanWhatsAppChat(msg.text) : null
+    const chat = msg.text && !msg.media ? cleanWhatsAppChat(msg.text, this.d.owner.tz) : null
     if (chat?.isChat && !chat.text) {
       await this.say(
         'Li a conversa e só havia mídia, mensagens apagadas ou figurinhas. Não achei nada para organizar. 🙂',
@@ -307,6 +307,9 @@ export class Orchestrator {
       result = await this.d.extractor.extract({
         text: chat?.isChat ? chat.text : msg.text,
         hint: chat?.isChat ? 'chat' : undefined,
+        chatMessages: chat?.isChat
+          ? chat.messages.map((m) => ({ at: m.at, sender: m.sender, text: m.text }))
+          : undefined,
         media,
         now: this.clock(),
         tz: this.d.owner.tz,

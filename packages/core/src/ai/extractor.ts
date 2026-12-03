@@ -21,6 +21,8 @@ export interface ExtractInput {
   media?: MediaInput
   /** `chat`: o texto é uma conversa do WhatsApp já limpa pelo código (R14.5). */
   hint?: 'chat'
+  /** Mensagens da conversa, com o instante de cada uma (referência de "amanhã", "sexta"…). */
+  chatMessages?: { at?: string; sender: string; text: string }[]
   now: Date
   tz: string
 }

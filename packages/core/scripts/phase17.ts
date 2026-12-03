@@ -6,6 +6,7 @@ import {
   MemoryChannel,
   Orchestrator,
   cleanWhatsAppChat,
+  extractChatByDay,
   createManualItem,
   renderShareText,
   reminderTimesForPreset,
@@ -361,6 +362,94 @@ check((received as ExtractInput | null)?.hint === undefined, 'texto comum segue 
 const callsBefore = calls
 await say('12/11/2026 14:05 - Pedro: <Mídia oculta>\n12/11/2026 14:06 - Ana: 👍')
 check(calls === callsBefore, 'conversa só com ruído não gasta IA')
+
+// ---------------------------------------------------------------------------
+section('11) Conversa copiada ou exportada: cada mensagem vale no seu dia')
+// "Hoje" é sábado 28/11/2026, 21:00.
+const exportTxt = [
+  '01/09/2026 10:00 - As mensagens e ligações são protegidas com a criptografia de ponta a ponta.',
+  '01/09/2026 10:01 - Ana: Reunião de pais amanhã às 19h na escola',
+  '03/11/2026 09:00 - Pedro: Pagar a mensalidade até dia 10/11',
+  '25/11/2026 08:00 - Ana: Dentista da Bia amanhã às 14h',
+  '26/11/2026 18:30 - Ana: Reunião de pais dia 03/12 às 19h, sala 12',
+  '27/11/2026 12:00 - Ana: Atenção: a reunião passou para as 20h',
+  '27/11/2026 12:05 - Pedro: bom dia gente kkkk',
+  '27/11/2026 13:00 - Carla: Festa junina dia 05/12 às 10h',
+  '28/11/2026 20:00 - Ana: Comprar presente para a professora',
+].join('\n')
+const parsed = cleanWhatsAppChat(exportTxt)
+check(
+  parsed.isChat && parsed.messages.every((m) => !!m.at),
+  'cada mensagem guarda o instante (data e hora)',
+)
+check(
+  parsed.messages[0]?.at === '2026-09-01T13:01:00.000Z',
+  'instante em UTC a partir de 01/09/2026 10:01 (Brasília)',
+  parsed.messages[0]?.at,
+)
+const byDay = extractChatByDay(
+  parsed.messages.map((m) => ({ at: m.at, sender: m.sender, text: m.text })),
+  now,
+  tz,
+)
+const titles = byDay.items.map((i) => `${(i.start ?? i.due)?.slice(0, 16) ?? '-'} ${i.title}`)
+console.log(titles.map((t) => `      │ ${t}`).join('\n'))
+check(
+  !byDay.items.some((i) => /mensalidade/i.test(i.title)),
+  'mensalidade com prazo 10/11 já passou: fora',
+)
+check(
+  !byDay.items.some((i) => (i.start ?? '').startsWith('2026-09')),
+  'mensagem de setembro (fora da janela de 45 dias): ignorada',
+)
+check(
+  !byDay.items.some((i) => /dentista/i.test(i.title)),
+  '"dentista amanhã" dito em 25/11 era 26/11: já passou',
+)
+const reuniao = byDay.items.filter((i) => /reuni/i.test(i.title))
+check(
+  reuniao.length === 1,
+  'a reunião aparece uma vez, apesar de duas mensagens',
+  String(reuniao.length),
+)
+check(
+  reuniao[0]?.start === '2026-12-03T20:00:00',
+  'reunião de 03/12 às 19h e depois "passou para as 20h": vale 20h',
+  reuniao[0]?.start ?? '',
+)
+check(
+  byDay.items.some((i) => (i.start ?? '').startsWith('2026-12-05T10:00')),
+  'festa junina de 05/12 entra',
+)
+check(
+  byDay.items.some((i) => /presente/i.test(i.title) && !i.start && !i.due),
+  'tarefa sem data de hoje entra',
+)
+check(byDay.items.length <= 20, 'no máximo 20 itens')
+
+// "Amanhã" com data da mensagem, copiado de uma conversa com carimbo.
+const pasted = cleanWhatsAppChat('[26/11/2026 18:30] Ana: Reunião amanhã às 10h', tz)
+const pastedOut = extractChatByDay(
+  pasted.messages.map((m) => ({ at: m.at, sender: m.sender, text: m.text })),
+  now,
+  tz,
+)
+check(
+  pastedOut.items.length === 0,
+  '"amanhã" copiado em 26/11 é 27/11, que já passou: não vira item',
+  JSON.stringify(pastedOut.items.map((i) => i.start)),
+)
+const fresh = cleanWhatsAppChat('[28/11/2026 20:00] Ana: Reunião amanhã às 10h', tz)
+const freshOut = extractChatByDay(
+  fresh.messages.map((m) => ({ at: m.at, sender: m.sender, text: m.text })),
+  now,
+  tz,
+)
+check(
+  freshOut.items[0]?.start === '2026-11-29T10:00:00',
+  '"amanhã" escrito hoje às 20h é 29/11',
+  JSON.stringify(freshOut.items.map((i) => i.start)),
+)
 
 console.log(fails === 0 ? '\n✅ Fase 17 (core) ok.' : `\n❌ ${fails} verificação(ões) falharam.`)
 process.exit(fails === 0 ? 0 : 1)

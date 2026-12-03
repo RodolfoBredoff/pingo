@@ -468,6 +468,27 @@ async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
+/**
+ * "Colar": envia ao Pingo o texto copiado (por exemplo, mensagens do WhatsApp). O WhatsApp não tem
+ * "Compartilhar" para texto, então este é o caminho. Lê a área de transferência só neste toque.
+ */
+export async function pasteFromClipboard(): Promise<void> {
+  let text: string
+  try {
+    text = isAndroid ? await invoke<string>('read_clipboard') : await navigator.clipboard.readText()
+  } catch (e) {
+    log.warn('não consegui ler o que foi copiado', { error: String(e) })
+    showToast('Não consegui ler o que você copiou. Cole no campo de texto.', 'warn')
+    return
+  }
+  const clean = text.trim()
+  if (!clean) {
+    showToast('Não há nada copiado. Copie a mensagem no WhatsApp e volte aqui.', 'warn')
+    return
+  }
+  await sendText(clean)
+}
+
 /** Liga ou desliga o uso de IA (padrão: desligada). Desligada, o Pingo só usa regras, sem custo. */
 export async function setAiEnabled(on: boolean) {
   await setSetting('ai_enabled', on ? '1' : '0')

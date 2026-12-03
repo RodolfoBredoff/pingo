@@ -14,6 +14,11 @@ import { findDates, findTimes, findWeekdayAbbr, fold, type DateHit, type TimeHit
 export interface LocalOptions {
   /** Conversa do WhatsApp já limpa: cada linha é "Nome (hora): mensagem". */
   chat?: boolean
+  /**
+   * Último item achado em mensagens de dias anteriores. Uma frase de mudança ("a reunião passou
+   * para as 20h") pode ajustá-lo, mas só ela: horário solto não mexe em item de outro dia.
+   */
+  seed?: ExtractedItem
 }
 
 // ------------------------------------------------------------------------------ pistas
@@ -284,6 +289,8 @@ interface Draft {
   open: boolean
   /** Veio de uma lista sob cabeçalho. */
   isList?: boolean
+  /** Item de um dia anterior: só frase de mudança pode ajustá-lo. */
+  seeded?: boolean
 }
 
 function iso(date: string, time: string | null | undefined): string {
@@ -300,6 +307,26 @@ export function extractLocally(
   const sentences = splitSentences(rawText, !!opts.chat)
   const drafts: Draft[] = []
   let last = null as Draft | null
+  if (opts.seed) {
+    const d = makeDraft({
+      kind: opts.seed.kind,
+      title: opts.seed.title,
+      date: (opts.seed.start ?? opts.seed.due)?.slice(0, 10) ?? null,
+      time: (opts.seed.start ?? opts.seed.due)?.includes('T')
+        ? (opts.seed.start ?? opts.seed.due)!.slice(11, 16)
+        : null,
+      endTime: opts.seed.end?.slice(11, 16) ?? null,
+      location: opts.seed.location,
+      assignee: opts.seed.assignee_hint,
+      sentence: opts.seed.evidence,
+      confidence: opts.seed.confidence,
+    })
+    d.item.summary = opts.seed.summary
+    d.open = false
+    d.seeded = true
+    drafts.push(d)
+    last = d
+  }
 
   const units = sentences.flatMap((s) =>
     s.list ? [s] : explode(s.text.normalize('NFC'), today).map((text) => ({ ...s, text })),
@@ -363,7 +390,7 @@ export function extractLocally(
     const time = (change ? times[times.length - 1] : times[0]) ?? null
 
     // --- Frase só com hora: ajusta o item anterior ("passou para as 19h", "chego às 19h").
-    if (!date && time && last && (change || !last.hasTime)) {
+    if (!date && time && last && (change || (!last.hasTime && !last.seeded))) {
       const d = last.item.start?.slice(0, 10) ?? last.item.due?.slice(0, 10)
       if (d && (change || !cue || hasTask)) {
         if (last.item.start) last.item.start = iso(d, time.time)
@@ -393,6 +420,11 @@ export function extractLocally(
 
     // --- Frase sem data: preparativos do item anterior, ou tarefa avulsa.
     if (!date) {
+      // "A reunião passou para as 20h" sem item anterior para ajustar: não há o que criar.
+      if (change) {
+        last = null
+        continue
+      }
       if (!cue) {
         last = last?.open ? last : null
         continue
@@ -583,7 +615,7 @@ function makeDraft(p: {
 
 function finish(d: Draft): ExtractedItem {
   const summary = d.summaryParts.join(' ').replace(/\s+/g, ' ').trim()
-  return { ...d.item, summary: summary ? summary.slice(0, 160) : null }
+  return { ...d.item, summary: summary ? summary.slice(0, 160) : d.item.summary }
 }
 
 // ------------------------------------------------------------------------ apoio externo

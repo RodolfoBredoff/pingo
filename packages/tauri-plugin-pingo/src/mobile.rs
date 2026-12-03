@@ -114,6 +114,18 @@ impl<R: Runtime> Pingo<R> {
             .map_err(|e| e.to_string())
     }
 
+    /// Texto copiado, lido só quando o dono toca em "Colar".
+    pub fn read_clipboard(&self) -> Result<String, String> {
+        #[derive(Deserialize)]
+        struct Clip {
+            text: String,
+        }
+        self.handle
+            .run_mobile_plugin::<Clip>("readClipboard", serde_json::json!({}))
+            .map(|c| c.text)
+            .map_err(|e| e.to_string())
+    }
+
     /// Abre o menu de compartilhar do sistema com o texto pronto. O dono escolhe o destino.
     pub fn share_text(&self, text: &str) -> Result<(), String> {
         self.handle

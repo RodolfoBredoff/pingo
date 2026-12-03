@@ -1,3 +1,5 @@
+import { localToUtcIso } from '../time'
+
 /**
  * Limpeza de conversas do WhatsApp compartilhadas com o Pingo (R14.5). Roda **antes** da IA, em
  * código: reduz tokens e evita que carimbos, nomes e ruído virem itens ou responsáveis.
@@ -11,6 +13,8 @@
  */
 
 export interface WhatsAppMessage {
+  /** Instante da mensagem (ISO UTC), quando o carimbo trouxe data e hora. */
+  at?: string
   /** "HH:mm", quando o carimbo trouxe hora. */
   time: string | null
   sender: string
@@ -67,20 +71,20 @@ function tidy(raw: string): string {
   return LOOKS_LIKE_FILENAME.test(t) ? '' : t
 }
 
-export function cleanWhatsAppChat(input: string): CleanedChat {
+export function cleanWhatsAppChat(input: string, tz = 'America/Sao_Paulo'): CleanedChat {
   const original = input.trim()
   const lines = input.replace(/\r\n?/g, '\n').split('\n')
-  const raw: { time: string | null; sender: string; lines: string[] }[] = []
+  const raw: { time: string | null; date: string | null; sender: string; lines: string[] }[] = []
   let matched = 0
 
   for (const line of lines) {
     const a = LINE_DATE_FIRST.exec(line)
     const b = a ? null : LINE_TIME_FIRST.exec(line)
     if (a) {
-      raw.push({ time: normTime(a[2]!), sender: a[3]!.trim(), lines: [a[4]!] })
+      raw.push({ time: normTime(a[2]!), date: a[1]!, sender: a[3]!.trim(), lines: [a[4]!] })
       matched++
     } else if (b) {
-      raw.push({ time: normTime(b[1]!), sender: b[3]!.trim(), lines: [b[4]!] })
+      raw.push({ time: normTime(b[1]!), date: b[2]!, sender: b[3]!.trim(), lines: [b[4]!] })
       matched++
     } else if (raw.length > 0) {
       // Continuação de mensagem com várias linhas.
@@ -99,7 +103,7 @@ export function cleanWhatsAppChat(input: string): CleanedChat {
       dropped++
       continue
     }
-    messages.push({ time: m.time, sender: m.sender, text })
+    messages.push({ time: m.time, at: toInstant(m.date, m.time, tz), sender: m.sender, text })
   }
 
   // Mensagens seguidas do mesmo remetente viram um bloco só.
@@ -113,6 +117,16 @@ export function cleanWhatsAppChat(input: string): CleanedChat {
     .map((b) => `${b.sender}${b.time ? ` (${b.time})` : ''}: ${b.texts.join('\n')}`)
     .join('\n')
   return { isChat: true, text, messages, dropped }
+}
+
+/** "12/11/2026" + "14:03" no fuso → ISO UTC. Ano com 2 dígitos vale 20xx; dia/mês como no Brasil. */
+function toInstant(date: string | null, time: string | null, tz: string): string | undefined {
+  if (!date || !time) return undefined
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(date)
+  if (!m) return undefined
+  const year = m[3]!.length === 2 ? 2000 + Number(m[3]) : Number(m[3])
+  const day = `${year}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`
+  return localToUtcIso(`${day}T${time}:00`, tz) ?? undefined
 }
 
 /** "2:03 PM" → "14:03"; "14:03:05" → "14:03". */

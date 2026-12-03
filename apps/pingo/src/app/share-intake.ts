@@ -29,6 +29,8 @@ export interface ShareDeps {
 const log = (line: string) =>
   void invoke('dev_log', { line: `[share] ${line}` }).catch(() => undefined)
 
+/** Quanto de uma conversa exportada é lido (o final, que é o mais recente). */
+const MAX_EXPORT_CHARS = 150_000
 let started = false
 let busy = false
 let lastWaitLog = 0
@@ -55,6 +57,18 @@ async function handle(it: SharedItem, d: ShareDeps) {
       return
     }
     const bytes = await invoke<ArrayBuffer>('shared_read', { path: it.path })
+    // "Exportar conversa" do WhatsApp chega como arquivo .txt: lê o texto e segue o caminho da conversa.
+    if (it.kind === 'text') {
+      let text = new TextDecoder('utf-8').decode(bytes)
+      log(`conversa exportada ${bytes.byteLength} bytes`)
+      // Uma exportação traz o histórico inteiro; o Pingo só precisa do trecho mais recente.
+      if (text.length > MAX_EXPORT_CHARS) {
+        const tail = text.slice(-MAX_EXPORT_CHARS)
+        text = tail.slice(tail.indexOf('\n') + 1)
+      }
+      await d.onText(text.trim())
+      return
+    }
     const head = [...new Uint8Array(bytes.slice(0, 8))]
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('')

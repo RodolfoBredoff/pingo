@@ -101,6 +101,29 @@ class PingoPlugin(private val activity: Activity) : Plugin(activity) {
      * Abre o menu de compartilhar do sistema com o texto pronto (R14.3). O dono escolhe o destino
      * (uma conversa ou grupo do WhatsApp, por exemplo); o Pingo não sabe quem recebeu.
      */
+    /**
+     * Lê o texto copiado, só quando o dono toca em "Colar". O Android 12+ avisa na tela que o
+     * app leu a área de transferência. Nunca é lida em segundo plano nem sem toque.
+     */
+    @Command
+    fun readClipboard(invoke: Invoke) {
+        try {
+            val cm = activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                as android.content.ClipboardManager
+            val clip = cm.primaryClip
+            val text = if (clip != null && clip.itemCount > 0) {
+                clip.getItemAt(0).coerceToText(activity)?.toString() ?: ""
+            } else {
+                ""
+            }
+            val out = JSObject()
+            out.put("text", text.take(200_000))
+            invoke.resolve(out)
+        } catch (e: Exception) {
+            invoke.reject(e.message ?: "falha ao ler a área de transferência")
+        }
+    }
+
     @Command
     fun shareText(invoke: Invoke) {
         try {

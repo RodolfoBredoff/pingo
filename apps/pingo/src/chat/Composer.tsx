@@ -7,10 +7,11 @@ import {
   Stop,
   Trash,
   X,
+  ClipboardText,
 } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { sendFile, sendRecording, sendText } from '../app/controller'
+import { pasteFromClipboard, sendFile, sendRecording, sendText } from '../app/controller'
 import { showToast, useApp } from '../app/store'
 import { haptic, spring, springBouncy } from '../lib/motion'
 import { useRecorder } from './useRecorder'
@@ -78,6 +79,21 @@ export function Composer() {
       {/* atalhos */}
       {!rec.recording && !file && (
         <div className="scroll-soft -mx-1 mb-2 flex gap-2 overflow-x-auto px-1 pb-1">
+          <motion.button
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={spring}
+            whileTap={{ scale: 0.94 }}
+            onClick={() => {
+              haptic(10)
+              void pasteFromClipboard()
+            }}
+            aria-label="Colar o texto copiado (por exemplo, mensagens do WhatsApp)"
+            className="flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-semibold text-bg"
+          >
+            <ClipboardText weight="bold" className="size-4" />
+            Colar do WhatsApp
+          </motion.button>
           {SAMPLES.map((s, i) => (
             <motion.button
               key={s.label}

@@ -146,6 +146,22 @@ fn share_text(_text: String) -> Result<(), String> {
     Err("O menu de compartilhar só existe no Android".into())
 }
 
+// ---- Colar (R14.5): o WhatsApp não compartilha mensagens de texto, então o dono copia e toca em
+// "Colar". A leitura da área de transferência só acontece nesse toque.
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+fn read_clipboard(app: tauri::AppHandle) -> Result<String, String> {
+    use tauri_plugin_pingo::PingoExt;
+    app.pingo().read_clipboard()
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+fn read_clipboard() -> Result<String, String> {
+    Err("Use o clipboard do navegador no computador".into())
+}
+
 /// Só em builds de desenvolvimento: imprime no terminal do `tauri dev` (verificações da Fase 0).
 /// Em release não faz nada. Nunca enviar conteúdo de mensagens por aqui.
 #[tauri::command]
@@ -295,6 +311,7 @@ pub fn run() {
             shared_discard,
             os_reminders_sync,
             share_text,
+            read_clipboard,
             dev_log,
             dev_seed_openrouter_key
         ])
