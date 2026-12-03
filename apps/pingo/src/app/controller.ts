@@ -33,6 +33,8 @@ import {
   type Notifier,
   type PingoDb,
   LocalFirstExtractor,
+  calendarEventFor,
+  type CalendarEventData,
   isWithinBudget,
   type ManualItemInput,
   type ManualItemResult,
@@ -403,6 +405,31 @@ export async function shareTextFor(itemId: string): Promise<string | null> {
     ? getApp().contacts.find((c) => c.id === item.assigneeContactId)
     : undefined
   return renderShareText(item, { tz: rt.owner.tz, now: now(), assigneeName: assignee?.name })
+}
+
+/** Evento de calendário do item, ou null se ele não tem data (nada a pôr no calendário). */
+export async function calendarEventOf(itemId: string): Promise<CalendarEventData | null> {
+  if (!rt) return null
+  const item = await db.select().from(schema.items).where(eq(schema.items.id, itemId)).get()
+  if (!item) return null
+  const assignee = item.assigneeContactId
+    ? getApp().contacts.find((c) => c.id === item.assigneeContactId)
+    : undefined
+  return calendarEventFor(item, rt.owner.tz, { assigneeName: assignee?.name })
+}
+
+/** Abre o app de calendário do aparelho (Google Agenda, Samsung Calendar…) com o evento pronto. */
+export async function addToCalendar(event: CalendarEventData): Promise<void> {
+  if (!isAndroid) {
+    showToast('O calendário do aparelho só existe no celular.', 'warn')
+    return
+  }
+  try {
+    await invoke('add_to_calendar', { event })
+  } catch (e) {
+    log.warn('calendário indisponível', { error: String(e) })
+    showToast('Não encontrei um app de calendário neste aparelho.', 'warn')
+  }
 }
 
 /** Menu de compartilhar do sistema (Android) ou, no computador, copia para a área de transferência. */

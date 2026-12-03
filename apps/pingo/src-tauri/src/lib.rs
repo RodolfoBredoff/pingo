@@ -146,6 +146,24 @@ fn share_text(_text: String) -> Result<(), String> {
     Err("O menu de compartilhar só existe no Android".into())
 }
 
+// ---- Calendário (R14.8): abre o app de calendário do aparelho com o evento preenchido.
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+fn add_to_calendar(
+    app: tauri::AppHandle,
+    event: tauri_plugin_pingo::CalendarEvent,
+) -> Result<(), String> {
+    use tauri_plugin_pingo::PingoExt;
+    app.pingo().add_to_calendar(&event)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+fn add_to_calendar(_event: serde_json::Value) -> Result<(), String> {
+    Err("O calendário do aparelho só existe no Android".into())
+}
+
 // ---- Colar (R14.5): o WhatsApp não compartilha mensagens de texto, então o dono copia e toca em
 // "Colar". A leitura da área de transferência só acontece nesse toque.
 
@@ -312,6 +330,7 @@ pub fn run() {
             os_reminders_sync,
             share_text,
             read_clipboard,
+            add_to_calendar,
             dev_log,
             dev_seed_openrouter_key
         ])

@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm'
 import {
   MemoryChannel,
   Orchestrator,
+  calendarEventFor,
   cleanWhatsAppChat,
   extractChatByDay,
   createManualItem,
@@ -450,6 +451,57 @@ check(
   '"amanhã" escrito hoje às 20h é 29/11',
   JSON.stringify(freshOut.items.map((i) => i.start)),
 )
+
+// ---------------------------------------------------------------------------
+section('12) Evento de calendário a partir de um item')
+if (ev.ok) {
+  const e = calendarEventFor(
+    { ...ev.item, summary: 'Levar a autorização.', evidence: 'TEXTO SECRETO' },
+    tz,
+    {
+      assigneeName: 'Renato',
+    },
+  )
+  check(!!e && e.title === 'Reunião de pais', 'título do item')
+  check(e?.beginMs === Date.parse('2026-12-03T19:00:00-03:00'), 'início: 03/12 às 19h de Brasília')
+  check(e?.endMs === Date.parse('2026-12-03T20:00:00-03:00'), 'sem término: dura 1 h')
+  check(e?.allDay === false, 'com hora não é dia inteiro')
+  check(e?.location === 'Escola, sala 12', 'local')
+  check(
+    !!e?.description &&
+      e.description.includes('Levar a autorização.') &&
+      e.description.includes('Responsável: Renato'),
+    'descrição: resumo e responsável',
+  )
+  check(!JSON.stringify(e).includes('SECRETO'), 'nunca leva a evidência (texto original)')
+}
+if (ranged.ok) {
+  const e = calendarEventFor(ranged.item, tz)
+  check(e?.endMs === Date.parse('2026-12-03T21:00:00-03:00'), 'com término: usa as 21h')
+}
+if (dl.ok) {
+  const e = calendarEventFor(dl.item, tz)
+  check(e?.allDay === true, 'prazo de dia inteiro vira evento de dia inteiro')
+  check(
+    e?.beginMs === Date.UTC(2026, 11, 3) && e?.endMs === Date.UTC(2026, 11, 4),
+    'dia inteiro: meia-noite UTC do dia 03 ao 04',
+  )
+}
+const timedDeadline = await createManualItem(
+  db,
+  base({ kind: 'deadline', title: 'Entrega', time: '17:00' }),
+  { now, tz },
+)
+if (timedDeadline.ok) {
+  const e = calendarEventFor(timedDeadline.item, tz)
+  check(
+    e?.beginMs === Date.parse('2026-12-03T17:00:00-03:00') &&
+      e?.endMs === Date.parse('2026-12-03T17:30:00-03:00'),
+    'prazo com hora: evento de 30 min',
+  )
+}
+if (tk.ok)
+  check(calendarEventFor(tk.item, tz) === null, 'tarefa sem data: nada a pôr no calendário')
 
 console.log(fails === 0 ? '\n✅ Fase 17 (core) ok.' : `\n❌ ${fails} verificação(ões) falharam.`)
 process.exit(fails === 0 ? 0 : 1)

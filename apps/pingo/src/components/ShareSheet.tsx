@@ -1,7 +1,15 @@
-import { Copy, ShareNetwork, WhatsappLogo } from '@phosphor-icons/react'
+import { CalendarPlus, Copy, ShareNetwork, WhatsappLogo } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { copyText, shareSystem, shareTextFor, shareWhatsApp } from '../app/controller'
+import type { CalendarEventData } from '@pingo/core'
+import {
+  addToCalendar,
+  calendarEventOf,
+  copyText,
+  shareSystem,
+  shareTextFor,
+  shareWhatsApp,
+} from '../app/controller'
 import { setApp, useApp } from '../app/store'
 import { springBouncy } from '../lib/motion'
 import { Sheet } from './Sheet'
@@ -13,13 +21,20 @@ import { Sheet } from './Sheet'
 export function ShareSheet() {
   const itemId = useApp((s) => s.shareItemId)
   // O texto é guardado junto do id a que pertence: ao trocar de item, o antigo deixa de valer.
-  const [loaded, setLoaded] = useState<{ id: string; text: string | null } | null>(null)
+  const [loaded, setLoaded] = useState<{
+    id: string
+    text: string | null
+    event: CalendarEventData | null
+  } | null>(null)
   const text = loaded && loaded.id === itemId ? loaded.text : null
+  const event = loaded && loaded.id === itemId ? loaded.event : null
 
   useEffect(() => {
     if (!itemId) return
     let alive = true
-    void shareTextFor(itemId).then((t) => alive && setLoaded({ id: itemId, text: t }))
+    void Promise.all([shareTextFor(itemId), calendarEventOf(itemId)]).then(
+      ([t, e]) => alive && setLoaded({ id: itemId, text: t, event: e }),
+    )
     return () => {
       alive = false
     }
@@ -42,10 +57,21 @@ export function ShareSheet() {
         {text ?? 'Montando o texto…'}
       </pre>
       <div className="grid gap-2">
+        {event && (
+          <Action
+            Icon={CalendarPlus}
+            label="Adicionar ao calendário"
+            primary
+            onClick={async () => {
+              await addToCalendar(event)
+              close()
+            }}
+          />
+        )}
         <Action
           Icon={WhatsappLogo}
           label="Enviar pelo WhatsApp"
-          primary
+          primary={!event}
           disabled={!text}
           onClick={act(shareWhatsApp)}
         />

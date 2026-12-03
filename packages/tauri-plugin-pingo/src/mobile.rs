@@ -10,6 +10,18 @@ pub struct Pingo<R: Runtime> {
     shared_dir: Mutex<Option<PathBuf>>,
 }
 
+/// Evento de calendário: o app de calendário do aparelho recebe os campos já preenchidos.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct CalendarEvent {
+    pub title: String,
+    pub begin_ms: i64,
+    pub end_ms: i64,
+    pub all_day: bool,
+    pub location: Option<String>,
+    pub description: Option<String>,
+}
+
 /// Um lembrete a agendar: só título e horário (nunca o texto da mensagem original).
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -111,6 +123,14 @@ impl<R: Runtime> Pingo<R> {
                 "remindersSync",
                 serde_json::json!({ "items": items }),
             )
+            .map_err(|e| e.to_string())
+    }
+
+    /// Abre o app de calendário do aparelho com o evento preenchido (o dono toca em salvar).
+    pub fn add_to_calendar(&self, event: &CalendarEvent) -> Result<(), String> {
+        self.handle
+            .run_mobile_plugin::<serde_json::Value>("addToCalendar", event)
+            .map(|_| ())
             .map_err(|e| e.to_string())
     }
 

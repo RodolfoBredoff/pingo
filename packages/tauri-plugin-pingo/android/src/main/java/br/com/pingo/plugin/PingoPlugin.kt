@@ -28,6 +28,16 @@ class ReminderArg {
 }
 
 @InvokeArg
+class CalendarArgs {
+    var title: String = ""
+    var beginMs: Long = 0
+    var endMs: Long = 0
+    var allDay: Boolean = false
+    var location: String? = null
+    var description: String? = null
+}
+
+@InvokeArg
 class ShareTextArgs {
     var text: String = ""
 }
@@ -101,6 +111,33 @@ class PingoPlugin(private val activity: Activity) : Plugin(activity) {
      * Abre o menu de compartilhar do sistema com o texto pronto (R14.3). O dono escolhe o destino
      * (uma conversa ou grupo do WhatsApp, por exemplo); o Pingo não sabe quem recebeu.
      */
+    /**
+     * Abre o app de calendário do aparelho (Google Agenda, Samsung Calendar, etc.) com o evento já
+     * preenchido; o dono só toca em salvar. Não precisa de permissão de calendário: quem grava é o
+     * próprio app de calendário.
+     */
+    @Command
+    fun addToCalendar(invoke: Invoke) {
+        try {
+            val a = invoke.parseArgs(CalendarArgs::class.java)
+            val intent = Intent(Intent.ACTION_INSERT).apply {
+                data = android.provider.CalendarContract.Events.CONTENT_URI
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, a.beginMs)
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, a.endMs)
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY, a.allDay)
+                putExtra(android.provider.CalendarContract.Events.TITLE, a.title)
+                a.location?.let { putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, it) }
+                a.description?.let { putExtra(android.provider.CalendarContract.Events.DESCRIPTION, it) }
+            }
+            activity.startActivity(intent)
+            invoke.resolve()
+        } catch (e: android.content.ActivityNotFoundException) {
+            invoke.reject("Nenhum app de calendário encontrado neste aparelho")
+        } catch (e: Exception) {
+            invoke.reject(e.message ?: "falha ao abrir o calendário")
+        }
+    }
+
     /**
      * Lê o texto copiado, só quando o dono toca em "Colar". O Android 12+ avisa na tela que o
      * app leu a área de transferência. Nunca é lida em segundo plano nem sem toque.
