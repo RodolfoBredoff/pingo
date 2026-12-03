@@ -4,9 +4,17 @@
 
 Regras de ouro desta etapa: **provar o risco antes de construir** (Fase 6) e **custo mínimo na AWS** (hoje nada roda lá; ver R13).
 
-## Próximos trabalhos definidos em 02/12/2026 (leia primeiro)
+## Próximos trabalhos (leia primeiro; atualizado em 02/12/2026)
 
-Duas frentes novas, já especificadas (requisitos R14 e R15, design §14 e §15). Ordem combinada: **Fase 17** (lembretes manuais e compartilhar item), **protótipo F1** (leitura do Meu Pluggy no Mac), **Fase 18** (painel de finanças no Android) e, entre uma e outra, os testes pendentes da Fase 6. Decisões do dono: nada vira confirmado sem toque (com "Confirmar todos"); finanças só em modo pessoal e fora da versão pública; a IA só recebe totais por categoria. Nada de código dessas fases foi escrito ainda.
+**Ordem combinada:** Fase 17 → protótipo F1 (leitura do Meu Pluggy no Mac, tarefa 18.1) → Fase 18 (painel de finanças) → depois o OCR e o resto da Fase 19. Os testes pendentes da Fase 6 e as conferências no aparelho entram quando o celular estiver conectado. Decisões do dono: nada vira confirmado sem toque (com "Confirmar todos"); finanças só em modo pessoal e fora da versão pública; a IA só recebe totais por categoria; **IA opcional e desligada por padrão, sem chave nem custo para usar e testar (Fase 19, decisão de 02/12)**.
+
+| Fase | Estado em 02/12/2026 |
+|---|---|
+| 6 (protótipos Android) | 6.0, 6.1 e 6.4 feitos; 6.3 decidido (plano B) e falta 15 min parado, Feito/Adiar e bateria da Xiaomi; faltam 6.2 (foto, PDF, áudio e início a frio), 6.5, 6.6, 6.7, 6.8. **Precisam do celular** |
+| 17 (lembrete manual e compartilhar) | Código pronto, verificado e compilado para Android (17.1, 17.2, 17.4, 17.5). Falta ver no aparelho (17.6, 17.7), colher o formato real do WhatsApp (17.3) e registrar (17.8). **Precisam do celular** |
+| 18 (finanças, modo pessoal) | **Nada começado.** Próximo passo: 18.0 (e-mail à Pluggy, você) e 18.1 (comandos do protótipo F1, eu). Precisa das suas credenciais do Meu Pluggy digitadas por você |
+| 19 (regras primeiro, IA opcional) | 19.1 a 19.5 feitos e verificados sem custo. Faltam 19.6 a 19.10 (OCR de imagem, texto de PDF, voz para texto, IA no aparelho, conferência no celular) |
+| 7 a 16 | Não iniciadas como fases (parte do que elas pedem já existe, por causa dos protótipos) |
 
 ## Onde paramos (começa aqui)
 
