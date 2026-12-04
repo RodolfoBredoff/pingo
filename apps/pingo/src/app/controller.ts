@@ -295,6 +295,9 @@ async function startRuntime(name: string, phone: string, tz: string) {
   setApp({ entries, ownerName: name, phase: 'ready' })
   await refreshAll()
 
+  // Finanças: só no build pessoal; o módulo nem existe no pacote público.
+  if (__PINGO_PERSONAL__) void import('./finance').then((m) => m.loadFinance())
+
   if (entries.length === 0) await greet()
 
   // Compartilhar (Android): o que chegar pelo menu do sistema segue o mesmo caminho do chat.
@@ -876,6 +879,15 @@ export async function eraseEverything(opts: { removeKey: boolean }): Promise<boo
         )
         return false
       }
+    }
+  }
+  // Dados financeiros e credenciais (banco separado) saem junto; se falhar, nada mais é apagado.
+  if (__PINGO_PERSONAL__) {
+    try {
+      await (await import('./finance')).eraseFinanceData({ credentials: true })
+    } catch {
+      showToast('Não consegui apagar os dados financeiros. Tente de novo.', 'error')
+      return false
     }
   }
   clearInterval(housekeeping)

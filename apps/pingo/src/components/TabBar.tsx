@@ -1,4 +1,4 @@
-import { CalendarDots, ChatCircleDots, GearSix, type Icon } from '@phosphor-icons/react'
+import { CalendarDots, ChatCircleDots, GearSix, Wallet, type Icon } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { goTab, useApp, type Tab } from '../app/store'
@@ -7,6 +7,7 @@ import { springBouncy } from '../lib/motion'
 const TABS: { id: Tab; label: string; Icon: Icon }[] = [
   { id: 'chat', label: 'Conversa', Icon: ChatCircleDots },
   { id: 'agenda', label: 'Agenda', Icon: CalendarDots },
+  ...(__PINGO_PERSONAL__ ? [{ id: 'finance' as const, label: 'Finanças', Icon: Wallet }] : []),
   { id: 'settings', label: 'Ajustes', Icon: GearSix },
 ]
 

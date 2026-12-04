@@ -14,7 +14,7 @@ import {
   XCircle,
 } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { loadModelsConfig } from '@pingo/core'
 import {
   addContactUi,
@@ -50,6 +50,9 @@ import type { UsageByRole } from '@pingo/core'
 import { useApp, type ThemeMode, type WhatsAppStatus } from '../app/store'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { spring, springBouncy } from '../lib/motion'
+
+// Só no build pessoal (R15.2); fora dele o módulo não entra no pacote.
+const FinanceSettings = __PINGO_PERSONAL__ ? lazy(() => import('./FinanceSettings')) : null
 
 const usd = (n: number) => `US$ ${n.toFixed(n < 0.1 ? 4 : 2)}`
 
@@ -246,6 +249,16 @@ export function SettingsView() {
         <Contacts />
       </Section>
 
+      {FinanceSettings && (
+        <Section
+          title="Finanças (modo pessoal)"
+          hint="Lê suas contas pelo Meu Pluggy, só leitura. Disponível só neste build, para uso pessoal."
+        >
+          <Suspense fallback={null}>
+            <FinanceSettings />
+          </Suspense>
+        </Section>
+      )}
       {autostart !== null && (
         <Section title="No computador">
           <label className="flex cursor-pointer items-center justify-between gap-3">

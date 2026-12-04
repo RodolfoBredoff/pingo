@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "finance",
+  "description": "Só no build pessoal do dono (R15.2): leitura da API do Meu Pluggy. Não está na lista de capacidades do tauri.conf.json; entra por tauri.personal.conf.json.",
+  "windows": ["main"],
+  "permissions": [
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "https://api.pluggy.ai/*"
+        }
+      ]
+    }
+  ]
+}

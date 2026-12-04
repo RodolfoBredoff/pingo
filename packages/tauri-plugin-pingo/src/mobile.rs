@@ -146,6 +146,14 @@ impl<R: Runtime> Pingo<R> {
             .map_err(|e| e.to_string())
     }
 
+    /// Liga ou desliga a proteção contra captura de tela e prévia no "Recentes" (FLAG_SECURE).
+    pub fn set_secure_screen(&self, on: bool) -> Result<(), String> {
+        self.handle
+            .run_mobile_plugin::<serde_json::Value>("setSecureScreen", serde_json::json!({ "on": on }))
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
     /// Abre o menu de compartilhar do sistema com o texto pronto. O dono escolhe o destino.
     pub fn share_text(&self, text: &str) -> Result<(), String> {
         self.handle

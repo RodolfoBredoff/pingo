@@ -18,6 +18,8 @@
     "relay:smoke": "AWS_PROFILE=${AWS_PROFILE:-publishing} pnpm --filter @pingo/relay smoke",
     "relay:set-secret": "AWS_PROFILE=${AWS_PROFILE:-publishing} pnpm --filter @pingo/relay set-secret",
     "relay:pair-code": "AWS_PROFILE=${AWS_PROFILE:-publishing} pnpm --filter @pingo/relay pair-code",
+    "finance:set-secret": "pnpm --filter @pingo/core finance:set-secret",
+    "finance:probe": "pnpm --filter @pingo/core finance:probe",
     "android:doctor": "bash scripts/android-doctor.sh"
   },
   "devDependencies": {

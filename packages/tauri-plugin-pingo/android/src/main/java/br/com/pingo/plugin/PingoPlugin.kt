@@ -38,6 +38,11 @@ class CalendarArgs {
 }
 
 @InvokeArg
+class SecureScreenArgs {
+    var on: Boolean = false
+}
+
+@InvokeArg
 class ShareTextArgs {
     var text: String = ""
 }
@@ -158,6 +163,27 @@ class PingoPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(out)
         } catch (e: Exception) {
             invoke.reject(e.message ?: "falha ao ler a área de transferência")
+        }
+    }
+
+    /**
+     * FLAG_SECURE: sem captura de tela, gravação nem prévia no "Recentes" enquanto estiver ligada.
+     * Usada na aba Finanças (R15.2).
+     */
+    @Command
+    fun setSecureScreen(invoke: Invoke) {
+        try {
+            val on = invoke.parseArgs(SecureScreenArgs::class.java).on
+            activity.runOnUiThread {
+                if (on) {
+                    activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+            invoke.resolve()
+        } catch (e: Exception) {
+            invoke.reject(e.message ?: "falha ao proteger a tela")
         }
     }
 

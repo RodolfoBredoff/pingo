@@ -7,7 +7,15 @@ use tauri_plugin_pingo::PingoExt;
 const SERVICE: &str = "br.com.pingo.app";
 
 /// Apenas estes segredos podem ser lidos/gravados pelo front-end.
-const ALLOWED_KEYS: &[&str] = &["openrouter_api_key", "relay_token", "spike_test"];
+const ALLOWED_KEYS: &[&str] = &[
+    "openrouter_api_key",
+    "relay_token",
+    "spike_test",
+    // Finanças (modo pessoal, R15.2): só o build do dono usa; o nome na lista não libera rede.
+    "pluggy_client_id",
+    "pluggy_client_secret",
+    "pluggy_item_ids",
+];
 
 fn check_allowed(key: &str) -> Result<(), String> {
     if ALLOWED_KEYS.contains(&key) {
@@ -180,6 +188,22 @@ fn read_clipboard() -> Result<String, String> {
     Err("Use o clipboard do navegador no computador".into())
 }
 
+// ---- Tela protegida (R15.2): enquanto a aba Finanças está aberta, o Android bloqueia captura de
+// tela e esconde a prévia no "Recentes". No computador não há essa proteção.
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+fn set_secure_screen(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    use tauri_plugin_pingo::PingoExt;
+    app.pingo().set_secure_screen(on)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+fn set_secure_screen(_on: bool) -> Result<(), String> {
+    Ok(())
+}
+
 /// Só em builds de desenvolvimento: imprime no terminal do `tauri dev` (verificações da Fase 0).
 /// Em release não faz nada. Nunca enviar conteúdo de mensagens por aqui.
 #[tauri::command]
@@ -331,6 +355,7 @@ pub fn run() {
             share_text,
             read_clipboard,
             add_to_calendar,
+            set_secure_screen,
             dev_log,
             dev_seed_openrouter_key
         ])

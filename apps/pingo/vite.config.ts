@@ -8,6 +8,9 @@ const host = process.env.TAURI_DEV_HOST
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [react(), tailwindcss()],
+  // Build pessoal do dono (finanças, R15.2): `VITE_PINGO_PERSONAL=1`. Como constante de compilação,
+  // o código de finanças some do pacote público (nem o endereço da Pluggy entra).
+  define: { __PINGO_PERSONAL__: JSON.stringify(process.env.VITE_PINGO_PERSONAL === '1') },
   // Opções do Vite para o Tauri (aplicadas em `tauri dev` e `tauri build`)
   clearScreen: false, // não esconder erros do Rust
   server: {

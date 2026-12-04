@@ -1,8 +1,8 @@
 import { create } from 'zustand'
-import type { ContactRow, ItemRow, ItemStatus } from '@pingo/core'
+import type { ContactRow, FinAccount, FinTx, ItemRow, ItemStatus } from '@pingo/core'
 import type { ChatEntry } from '../chat/types'
 
-export type Tab = 'chat' | 'agenda' | 'settings'
+export type Tab = 'chat' | 'agenda' | 'finance' | 'settings'
 export type ThemeMode = 'auto' | 'light' | 'dark'
 
 export interface FxEvent {
@@ -51,6 +51,25 @@ export interface BackupState {
   busy: boolean
 }
 
+/** Falhas da leitura de finanças, sem detalhes (nada de conteúdo em tela nem em log). */
+export type FinanceError = 'auth' | 'network' | 'item' | 'consent' | 'other'
+
+/** Finanças pessoais (R15, só no build pessoal). Dados lidos de `pingo-fin.db`. */
+export interface FinanceState {
+  loaded: boolean
+  /** Client ID, Client Secret e itemId(s) estão no cofre do sistema. */
+  hasCredentials: boolean
+  syncing: boolean
+  accounts: FinAccount[]
+  txs: FinTx[]
+  lastSyncAt: string | null
+  consentExpiresAt: string | null
+  itemStatus: string | null
+  error: FinanceError | null
+  /** Esconde valores na tela (preferência do dono). */
+  hidden: boolean
+}
+
 interface AppState {
   phase: 'loading' | 'onboarding' | 'consent' | 'ready' | 'error'
   error: string | null
@@ -61,6 +80,7 @@ interface AppState {
   consentAt: string | null
   backup: BackupState
   whatsapp: WhatsAppState
+  finance: FinanceState
   entries: ChatEntry[]
   typing: boolean
   statuses: Record<string, ItemStatus>
@@ -94,6 +114,18 @@ export const useApp = create<AppState>(() => ({
   consentAt: null,
   whatsapp: { url: null, paired: false, status: 'off', ownerPhone: null, busy: false },
   backup: { dir: null, auto: false, everyDays: 1, lastAt: null, lastError: null, busy: false },
+  finance: {
+    loaded: false,
+    hasCredentials: false,
+    syncing: false,
+    accounts: [],
+    txs: [],
+    lastSyncAt: null,
+    consentExpiresAt: null,
+    itemStatus: null,
+    error: null,
+    hidden: false,
+  },
   entries: [],
   typing: false,
   statuses: {},
@@ -117,7 +149,7 @@ export const useApp = create<AppState>(() => ({
 export const setApp = useApp.setState
 export const getApp = useApp.getState
 
-const TAB_ORDER: Tab[] = ['chat', 'agenda', 'settings']
+const TAB_ORDER: Tab[] = ['chat', 'agenda', 'finance', 'settings']
 
 export function goTab(tab: Tab) {
   const cur = getApp().tab

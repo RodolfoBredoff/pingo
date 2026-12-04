@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup automático do Android 11 e anteriores: mesmas exclusões de data_extraction_rules.xml. -->
+<full-backup-content>
+    <exclude domain="root" path="pingo-fin.db" />
+    <exclude domain="root" path="pingo-fin.db-wal" />
+    <exclude domain="root" path="pingo-fin.db-shm" />
+    <exclude domain="file" path="pingo-fin.db" />
+    <exclude domain="file" path="pingo-fin.db-wal" />
+    <exclude domain="file" path="pingo-fin.db-shm" />
+    <exclude domain="database" path="pingo-fin.db" />
+    <exclude domain="database" path="pingo-fin.db-wal" />
+    <exclude domain="database" path="pingo-fin.db-shm" />
+    <exclude domain="sharedpref" path="pingo_secrets.xml" />
+</full-backup-content>

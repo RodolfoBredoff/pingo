@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect, type ComponentType } from 'react'
 import { acceptConsent, completeOnboarding, initApp } from './app/controller'
 import { runSelfTest } from './app/devcheck'
 import { useApp, type Tab } from './app/store'
@@ -18,9 +18,15 @@ import { DevPanel } from './views/DevPanel'
 import { Onboarding } from './views/Onboarding'
 import { SettingsView } from './views/SettingsView'
 
-const VIEWS: Record<Tab, () => React.JSX.Element> = {
+// Finanças só existe no build pessoal (R15.2): fora dele a constante é falsa e o módulo some do pacote.
+const FinanceView: ComponentType = __PINGO_PERSONAL__
+  ? lazy(() => import('./views/FinanceView'))
+  : () => null
+
+const VIEWS: Record<Tab, ComponentType> = {
   chat: ChatView,
   agenda: AgendaView,
+  finance: FinanceView,
   settings: SettingsView,
 }
 
@@ -88,7 +94,9 @@ function Ready() {
             transition={spring}
             className="absolute inset-0"
           >
-            <View />
+            <Suspense fallback={null}>
+              <View />
+            </Suspense>
           </motion.div>
         </AnimatePresence>
       </div>

@@ -2,8 +2,20 @@
 // o cliente da Pluggy (autenticação, renovação da chave, paginação, erros) com `fetch` simulado.
 // Uso: pnpm --filter @pingo/core phase18
 import { BANK, CARD, TODAY, syntheticPluggy } from './finance/synthetic'
+import { deepStrictEqual } from 'node:assert'
 import {
   PAYLOAD_KEYS,
+  TX_COLUMNS,
+  ACCOUNT_COLUMNS,
+  accountFromRow,
+  accountToValues,
+  consentState,
+  overviewOf,
+  shouldSync,
+  syncFinance,
+  txFromRow,
+  txToValues,
+  windowFromFor,
   PLUGGY_BASE,
   PluggyClient,
   PluggyError,
@@ -433,6 +445,127 @@ check(
   !isSummaryTextSafe('Seu saldo é de R$ 54.321,00.', payload),
   'saldo que não foi enviado: descartado',
 )
+
+// =============================================================================================
+// Instalação 1 da aba: sincronização, linhas do banco, visão geral e avisos (dados SINTÉTICOS)
+// =============================================================================================
+section('13) Sincronização (cliente falso)')
+check(
+  windowFromFor('2026-12-20', 6) === '2026-07-01',
+  'janela de 6 meses começa no dia 1 do 6º mês',
+)
+check(windowFromFor('2026-02-10', 3) === '2025-12-01', 'janela atravessa a virada do ano')
+const synth = syntheticPluggy()
+let txCalls2 = 0
+const expiries: Record<string, string> = {
+  itemA: '2027-11-30T00:00:00.000Z',
+  itemB: '2027-02-01T00:00:00.000Z',
+}
+const fakeClient = {
+  getItem: async (id: string) => ({
+    id,
+    status: id === 'itemB' ? 'LOGIN_ERROR' : 'UPDATED',
+    consentExpiresAt: expiries[id] ?? null,
+  }),
+  listAccounts: async (id: string) => (id === 'itemA' ? [BANK, CARD] : [BANK]),
+  listTransactions: async (accId: string, from: string) => {
+    txCalls2++
+    return (synth[accId] ?? []).filter((t) => (t.date ?? '') >= from)
+  },
+}
+const r4 = await syncFinance(fakeClient, ['itemA'], { today: TODAY, tz, months: 4 })
+const direct = normalizeAll([BANK, CARD], synth, tz)
+check(r4.accounts.length === 2 && txCalls2 === 2, 'lê as duas contas, uma vez cada')
+check(
+  r4.txs.length === direct.length && r4.txs.length > 0,
+  'mesmas transações da normalização direta',
+)
+const card = r4.accounts.find((a) => a.kind === 'card')!
+check(
+  card.limitCents === 1_000_000 && card.availableCents === 150_000,
+  'cartão com limite e disponível em centavos',
+)
+check(r4.windowFrom === '2026-09-01' && r4.itemStatus === 'UPDATED', 'janela e status do item')
+const r2 = await syncFinance(fakeClient, ['itemA'], { today: TODAY, tz, months: 2 })
+check(
+  r2.txs.length < r4.txs.length && r2.txs.every((t) => t.day >= '2026-11-01'),
+  'janela menor: nada anterior ao primeiro dia',
+)
+txCalls2 = 0
+const rAB = await syncFinance(fakeClient, ['itemA', 'itemB'], { today: TODAY, tz, months: 4 })
+check(rAB.accounts.length === 2 && txCalls2 === 2, 'conta repetida em dois itens entra uma vez só')
+check(
+  rAB.consentExpiresAt === '2027-02-01T00:00:00.000Z',
+  'vencimento da autorização: o mais próximo entre os itens',
+)
+check(rAB.itemStatus === 'LOGIN_ERROR', 'status: o pior entre os itens')
+let syncErr: unknown
+try {
+  await syncFinance(
+    { ...fakeClient, listTransactions: async () => Promise.reject(new PluggyError(500, 'x')) },
+    ['itemA'],
+    { today: TODAY, tz },
+  )
+} catch (e) {
+  syncErr = e
+}
+check(syncErr instanceof PluggyError, 'falha numa chamada sobe o erro (dados antigos ficam)')
+
+section('14) Linhas do banco financeiro')
+let rt = true
+for (const t of r4.txs) {
+  const vals = txToValues(t)
+  const row = Object.fromEntries(TX_COLUMNS.map((c, i) => [c, vals[i]]))
+  try {
+    deepStrictEqual(JSON.parse(JSON.stringify(txFromRow(row))), JSON.parse(JSON.stringify(t)))
+  } catch {
+    rt = false
+  }
+}
+check(rt && TX_COLUMNS.length === txToValues(r4.txs[0]!).length, 'transação: ida e volta sem perda')
+let rtA = true
+for (const a of r4.accounts) {
+  const vals = accountToValues(a)
+  const row = Object.fromEntries(ACCOUNT_COLUMNS.map((c, i) => [c, vals[i]]))
+  try {
+    deepStrictEqual(accountFromRow(row), a)
+  } catch {
+    rtA = false
+  }
+}
+check(rtA, 'conta: ida e volta sem perda')
+const back = r4.txs.map((t) => {
+  const vals = txToValues(t)
+  return txFromRow(Object.fromEntries(TX_COLUMNS.map((c, i) => [c, vals[i]])))
+})
+deepStrictEqual(summarizeMonth(back, '2026-11'), summarizeMonth(r4.txs, '2026-11'))
+check(true, 'o resumo do mês é igual antes e depois de gravar')
+check(
+  txFromRow({ id: 'x', flow: 'zzz', grp: 'inventado', account_kind: '?' }).group === 'Outros',
+  'valores inválidos no banco viram padrões seguros',
+)
+
+section('15) Visão geral, autorização e frequência')
+const ov = overviewOf(r4.accounts)
+check(ov.accountsCents === 500_000, 'saldo das contas (cartão fora)')
+check(
+  ov.cardUsedCents === 850_000 &&
+    ov.cardLimitCents === 1_000_000 &&
+    ov.cardAvailableCents === 150_000,
+  'cartão: usado = limite − disponível',
+)
+check(
+  !overviewOf([{ ...card, limitCents: null, availableCents: null }]).cardLimitKnown,
+  'cartão sem limite informado é sinalizado',
+)
+const nowD = new Date('2026-12-20T12:00:00Z')
+check(consentState('2027-12-01T00:00:00Z', nowD).state === 'ok', 'autorização longe de vencer')
+check(consentState('2027-01-05T00:00:00Z', nowD).state === 'expiring', 'vence em ≤ 30 dias: avisa')
+check(consentState('2026-12-01T00:00:00Z', nowD).state === 'expired', 'vencida')
+check(consentState(null, nowD).state === 'unknown', 'sem data: desconhecido')
+check(shouldSync(null, nowD), 'nunca atualizou: atualiza')
+check(!shouldSync('2026-12-20T09:00:00Z', nowD), 'atualizou há 3 h: não repete')
+check(shouldSync('2026-12-20T05:00:00Z', nowD), 'atualizou há 7 h: atualiza')
 
 console.log(
   fails === 0
