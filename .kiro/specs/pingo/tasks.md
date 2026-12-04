@@ -272,6 +272,21 @@ O código existe e está testado, mas **nada está implantado**: a pilha `PingoR
 - [ ] 18.11 Sincronização: ao abrir se passou de 6 h, "Atualizar agora", idempotente, aviso de autorização perto de vencer (30 dias) e fluxo de renovação, falha sem apagar dados
 - [ ] 18.12 "Apagar dados financeiros" separado e incluído em "Apagar meus dados"
 - [ ] 18.13 Verificação: `pnpm --filter @pingo/core phase18` (analytics e recomendações com fixtures, payload da IA), typecheck, lint, Prettier, `cargo check`; no aparelho: números conferidos à mão contra o app do banco, `adb logcat` sem valores nem descrições, captura de tela bloqueada, backup sem o banco financeiro
+### Aba Finanças em duas instalações (combinado em 03/12/2026)
+**Instalação 1 (em andamento): infraestrutura e painel principal.** Banco separado `pingo-fin.db` fora do backup (18.6), credenciais no Keystore (18.7), build pessoal com acesso só a `api.pluggy.ai` (18.8), tela protegida (18.9), Ajustes → Finanças e aba com **saldo, entradas × saídas do mês e gastos por categoria** (18.10 parcial), sincronização, "Apagar dados financeiros" (18.11, 18.12). O dono confere os números contra o extrato do banco.
+
+**Instalação 2 (guardada para depois): o restante da aba, sem mexer na infraestrutura.** Tudo isto usa o núcleo que já está pronto e testado (`finance/analytics.ts`, `advice.ts`, `ai-summary.ts`):
+- cartões de **recomendações** (`buildAdvice`) com gravidade e a justificativa; aba "Atenção" para o que passou da média;
+- lista de **assinaturas** (`findRecurring`) e de **parcelas a pagar** (`installmentCommitments`);
+- comparação de cada categoria com a **média dos 3 meses** e a projeção do mês;
+- **reclassificar** uma transação ou estabelecimento (grava `FinRule` no banco financeiro e reaplica `groupOf`);
+- lista de **transações recentes** por categoria, com marca de pendente;
+- botão **"Resumo com IA"**: mostra antes o JSON exato que será enviado (`buildSummaryPayload`), custo estimado, só roda com a IA ligada e chave; o texto é descartado se `isSummaryTextSafe` falhar;
+- aviso de **autorização vencendo** (30 dias) com o passo a passo de renovação; uso do **limite do cartão**;
+- gráfico de evolução dos últimos meses; estados vazios e de erro refinados;
+- verificação: `phase18` ampliada, autoteste, conferência dos números no aparelho.
+(Depois disso: 18.14, alertas por notificação, biometria, exportação financeira explícita, metas.)
+
 - [ ] 18.14 (Depois) alertas por notificação ("gasto passou da média"), biometria para abrir a aba, exportação financeira explícita, metas de economia
 
 ## Fase 19: Regras primeiro, IA opcional (R10.11; feita em 02/12/2026)
